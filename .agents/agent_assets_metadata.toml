@@ -1,0 +1,14 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "raK8NYELN_OJgS_AdjvNe"
+uri = "file://ReadMe.md"
+type = "text"
+title = "ReadMe.md"
+
+[[outputs]]
+id = "P4OjYXELCEj1C0UBwv_EB"
+uri = "file://Progress.md"
+type = "text"
+title = "Progress.md"
