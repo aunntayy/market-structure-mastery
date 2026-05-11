@@ -307,15 +307,18 @@ const tiers = [
     badge: "Starter",
     monthly: "$29",
     oneTime: "$97",
-    color: "hsl(210,40%,40%)",
-    borderColor: "hsl(210,40%,30%)",
     accentColor: "hsl(210,50%,65%)",
     featured: false,
+    applicationOnly: false,
+    href: "/tier-foundation",
     includes: [
-      "Basic trading foundations",
-      "Market structure lessons",
+      "Beginner trading foundations",
+      "Introduction to market structure",
+      "Basic liquidity concepts",
+      "Risk management fundamentals",
+      "Weekly market watchlists",
       "Beginner Discord access",
-      "Weekly watchlist",
+      "Educational updates",
     ],
     cta: "Get Started",
   },
@@ -325,57 +328,64 @@ const tiers = [
     badge: "Core",
     monthly: "$79",
     oneTime: "$297",
-    color: "hsl(43,74%,50%)",
-    borderColor: "hsl(43,74%,40%)",
     accentColor: "hsl(43,74%,66%)",
     featured: true,
+    applicationOnly: false,
+    href: "/tier-core",
     includes: [
       "Full course access",
-      "Liquidity & FVG models",
-      "Entry models",
-      "Risk management system",
-      "Trade breakdown videos",
-      "Core Discord channels",
+      "Institutional-style trading concepts",
+      "Liquidity and imbalance education",
+      "Fair Value Gap (FVG) models",
+      "Trade execution frameworks",
+      "Detailed trade breakdowns",
+      "Core Discord community access",
+      "Weekly educational updates",
     ],
     cta: "Most Popular — Join Core",
   },
   {
     tier: "Tier 3",
-    name: "Institutional Edge Pro",
-    badge: "Advanced",
-    monthly: "$149",
-    oneTime: "$497",
-    color: "hsl(280,40%,45%)",
-    borderColor: "hsl(280,40%,35%)",
+    name: "Elite Trader Mentorship",
+    badge: "Mentorship",
+    monthly: "$249",
+    oneTime: "",
     accentColor: "hsl(280,60%,70%)",
     featured: false,
+    applicationOnly: false,
+    href: null,
     includes: [
-      "Everything in Core",
-      "Advanced liquidity concepts",
-      "Live trade sessions",
-      "Premium Discord access",
-      "Monthly group Q&A",
+      "Everything in Institutional Edge Core",
+      "Weekly live mentorship sessions",
+      "Trade review discussions",
+      "Trader psychology coaching",
+      "Execution refinement",
+      "Accountability systems",
+      "Priority Q&A support",
+      "Private mentorship channels",
     ],
-    cta: "Upgrade to Pro",
+    cta: "Join Mentorship",
   },
   {
     tier: "Tier 4",
-    name: "Mentorship Program",
+    name: "Institutional Circle",
     badge: "Elite",
-    monthly: "$299",
-    oneTime: "$997",
-    color: "hsl(0,60%,45%)",
-    borderColor: "hsl(0,60%,35%)",
+    monthly: "",
+    oneTime: "",
     accentColor: "hsl(0,70%,70%)",
     featured: false,
+    applicationOnly: true,
+    href: null,
     includes: [
-      "Everything in Pro",
-      "1-on-1 mentorship sessions",
-      "Direct messaging access",
-      "Personalized trade reviews",
-      "Prop firm prep coaching",
+      "Personalized feedback",
+      "Advanced trade discussions",
+      "Private mentorship access",
+      "Direct communication opportunities",
+      "Priority educational support",
+      "Exclusive strategy discussions",
+      "Advanced execution analysis",
     ],
-    cta: "Apply for Elite",
+    cta: "Apply Now",
   },
 ];
 
@@ -450,20 +460,32 @@ function Pricing() {
                   </div>
 
                   <div className="mb-6">
-                    <div className="flex items-baseline gap-1">
-                      <span className="font-display font-bold text-4xl text-foreground">
-                        {billing === "monthly" ? tier.monthly : tier.oneTime}
-                      </span>
-                      <span className="text-muted-foreground text-sm">
-                        {billing === "monthly" ? "/mo" : " one-time"}
-                      </span>
-                    </div>
-                    {billing === "monthly" && (
-                      <p className="text-xs text-muted-foreground mt-1">or {tier.oneTime} for lifetime access</p>
+                    {tier.applicationOnly ? (
+                      <div>
+                        <span className="font-display font-bold text-2xl text-foreground">Application Only</span>
+                        <p className="text-xs text-muted-foreground mt-1">Limited spots available</p>
+                      </div>
+                    ) : (
+                      <div>
+                        <div className="flex items-baseline gap-1">
+                          <span className="font-display font-bold text-4xl text-foreground">
+                            {billing === "monthly" ? tier.monthly : (tier.oneTime || tier.monthly)}
+                          </span>
+                          <span className="text-muted-foreground text-sm">
+                            {billing === "monthly" ? "/mo" : (tier.oneTime ? " one-time" : "/mo")}
+                          </span>
+                        </div>
+                        {billing === "monthly" && tier.oneTime && (
+                          <p className="text-xs text-muted-foreground mt-1">or {tier.oneTime} for lifetime access</p>
+                        )}
+                        {billing === "monthly" && !tier.oneTime && (
+                          <p className="text-xs text-muted-foreground mt-1">Monthly only</p>
+                        )}
+                      </div>
                     )}
                   </div>
 
-                  <div className="space-y-2.5 mb-8 flex-1">
+                  <div className="space-y-2.5 mb-6 flex-1">
                     {tier.includes.map((item, j) => (
                       <div key={j} className="flex items-start gap-2.5" data-testid={`tier-${i}-feature-${j}`}>
                         <CheckCircle className="w-4 h-4 shrink-0 mt-0.5" style={{ color: tier.accentColor }} strokeWidth={2} />
@@ -472,16 +494,29 @@ function Pricing() {
                     ))}
                   </div>
 
-                  <button
-                    className={`w-full py-3 rounded font-semibold text-sm transition-all ${
-                      tier.featured
-                        ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                        : "border border-[hsl(217,32%,28%)] text-foreground hover:border-[hsl(217,32%,40%)] hover:bg-[hsl(217,32%,20%)]"
-                    }`}
-                    data-testid={`tier-cta-${i}`}
-                  >
-                    {tier.cta}
-                  </button>
+                  <div className="space-y-2">
+                    <button
+                      className={`w-full py-3 rounded font-semibold text-sm transition-all ${
+                        tier.featured
+                          ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                          : "border border-[hsl(217,32%,28%)] text-foreground hover:border-[hsl(217,32%,40%)] hover:bg-[hsl(217,32%,20%)]"
+                      }`}
+                      data-testid={`tier-cta-${i}`}
+                    >
+                      {tier.cta}
+                    </button>
+                    {tier.href && (
+                      <Link
+                        href={tier.href}
+                        className="flex items-center justify-center gap-1.5 w-full py-2 text-xs font-medium transition-colors hover:text-foreground"
+                        style={{ color: tier.accentColor }}
+                        data-testid={`tier-learn-more-${i}`}
+                      >
+                        Learn More
+                        <ArrowRight className="w-3 h-3" />
+                      </Link>
+                    )}
+                  </div>
                 </div>
               </motion.div>
             ))}

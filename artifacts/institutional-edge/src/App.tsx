@@ -5,6 +5,8 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 import Home from "@/pages/home";
+import TierFoundation from "@/pages/tier-foundation";
+import TierCore from "@/pages/tier-core";
 import Disclaimer from "@/pages/disclaimer";
 import Terms from "@/pages/terms";
 import Privacy from "@/pages/privacy";
@@ -16,6 +18,8 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
+      <Route path="/tier-foundation" component={TierFoundation} />
+      <Route path="/tier-core" component={TierCore} />
       <Route path="/disclaimer" component={Disclaimer} />
       <Route path="/terms" component={Terms} />
       <Route path="/privacy" component={Privacy} />
