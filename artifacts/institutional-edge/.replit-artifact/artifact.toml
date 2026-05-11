@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Institutional Edge Trading"
+version = "1.0.0"
+id = "artifacts/institutional-edge"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23974
+
+[services.development]
+run = "pnpm --filter @workspace/institutional-edge run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/institutional-edge", "run", "build" ]
+publicDir = "artifacts/institutional-edge/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23974"
+BASE_PATH = "/"
