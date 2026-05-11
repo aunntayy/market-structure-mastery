@@ -353,7 +353,7 @@ const tiers = [
     accentColor: "hsl(280,60%,70%)",
     featured: false,
     applicationOnly: false,
-    href: null,
+    href: "/tier-elite",
     includes: [
       "Everything in Institutional Edge Core",
       "Weekly live mentorship sessions",
@@ -375,7 +375,7 @@ const tiers = [
     accentColor: "hsl(0,70%,70%)",
     featured: false,
     applicationOnly: true,
-    href: null,
+    href: "/tier-institutional",
     includes: [
       "Personalized feedback",
       "Advanced trade discussions",

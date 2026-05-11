@@ -1,7 +1,8 @@
 import { useRef } from "react";
 import { Link } from "wouter";
 import { motion, useInView } from "framer-motion";
-import { CheckCircle, ArrowLeft, BarChart2, Star } from "lucide-react";
+import { CheckCircle, ArrowLeft, BarChart2, Star, Loader2 } from "lucide-react";
+import { useProductPrices, useCheckout } from "@/hooks/use-checkout";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 24 },
@@ -41,6 +42,14 @@ const bestFor = [
 ];
 
 export default function TierCore() {
+  const { monthly, lifetime, isLoading: pricesLoading } = useProductPrices("Institutional Edge Core");
+  const { checkout, isLoading: checkoutLoading } = useCheckout();
+
+  const handleCheckout = (priceId: string | undefined) => {
+    if (!priceId) return;
+    checkout(priceId);
+  };
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-50 bg-[hsl(222,47%,9%)] border-b border-[hsl(217,32%,17%)]" data-testid="tier-header">
@@ -147,16 +156,28 @@ export default function TierCore() {
                 </div>
 
                 <button
-                  className="w-full py-3.5 rounded bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm transition-colors mb-3"
+                  onClick={() => handleCheckout(monthly?.id)}
+                  disabled={pricesLoading || checkoutLoading || !monthly}
+                  className="w-full py-3.5 rounded bg-primary hover:bg-primary/90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-semibold text-sm transition-colors mb-3 flex items-center justify-center gap-2"
                   data-testid="core-join-btn"
                 >
-                  Join Core — $79/mo
+                  {checkoutLoading || pricesLoading ? (
+                    <><Loader2 className="w-4 h-4 animate-spin" /> {pricesLoading ? "Loading…" : "Processing…"}</>
+                  ) : (
+                    "Join Core — $79/mo"
+                  )}
                 </button>
                 <button
-                  className="w-full py-3.5 rounded border border-[hsl(217,32%,28%)] text-foreground hover:border-[hsl(217,32%,40%)] hover:bg-[hsl(217,32%,20%)] font-semibold text-sm transition-colors mb-6"
+                  onClick={() => handleCheckout(lifetime?.id)}
+                  disabled={pricesLoading || checkoutLoading || !lifetime}
+                  className="w-full py-3.5 rounded border border-[hsl(217,32%,28%)] text-foreground hover:border-[hsl(217,32%,40%)] hover:bg-[hsl(217,32%,20%)] disabled:opacity-60 disabled:cursor-not-allowed font-semibold text-sm transition-colors mb-6 flex items-center justify-center gap-2"
                   data-testid="core-lifetime-btn"
                 >
-                  Lifetime Access — $297
+                  {checkoutLoading || pricesLoading ? (
+                    <><Loader2 className="w-4 h-4 animate-spin" /> {pricesLoading ? "Loading…" : "Processing…"}</>
+                  ) : (
+                    "Lifetime Access — $297"
+                  )}
                 </button>
 
                 <p className="text-xs text-muted-foreground text-center">Cancel monthly plan at any time.</p>

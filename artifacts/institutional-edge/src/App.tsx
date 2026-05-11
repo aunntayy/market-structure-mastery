@@ -7,6 +7,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import Home from "@/pages/home";
 import TierFoundation from "@/pages/tier-foundation";
 import TierCore from "@/pages/tier-core";
+import TierElite from "@/pages/tier-elite";
+import TierInstitutional from "@/pages/tier-institutional";
+import CheckoutSuccess from "@/pages/checkout-success";
 import Disclaimer from "@/pages/disclaimer";
 import Terms from "@/pages/terms";
 import Privacy from "@/pages/privacy";
@@ -20,6 +23,9 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/tier-foundation" component={TierFoundation} />
       <Route path="/tier-core" component={TierCore} />
+      <Route path="/tier-elite" component={TierElite} />
+      <Route path="/tier-institutional" component={TierInstitutional} />
+      <Route path="/checkout/success" component={CheckoutSuccess} />
       <Route path="/disclaimer" component={Disclaimer} />
       <Route path="/terms" component={Terms} />
       <Route path="/privacy" component={Privacy} />

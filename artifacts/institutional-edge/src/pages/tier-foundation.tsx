@@ -1,7 +1,8 @@
 import { useRef } from "react";
 import { Link } from "wouter";
 import { motion, useInView } from "framer-motion";
-import { CheckCircle, ArrowLeft, ArrowRight, BarChart2 } from "lucide-react";
+import { CheckCircle, ArrowLeft, ArrowRight, BarChart2, Loader2 } from "lucide-react";
+import { useProductPrices, useCheckout } from "@/hooks/use-checkout";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 24 },
@@ -40,6 +41,14 @@ const bestFor = [
 ];
 
 export default function TierFoundation() {
+  const { monthly, lifetime, isLoading: pricesLoading } = useProductPrices("Foundation Access");
+  const { checkout, isLoading: checkoutLoading } = useCheckout();
+
+  const handleCheckout = (priceId: string | undefined) => {
+    if (!priceId) return;
+    checkout(priceId);
+  };
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-50 bg-[hsl(222,47%,9%)] border-b border-[hsl(217,32%,17%)]" data-testid="tier-header">
@@ -131,7 +140,7 @@ export default function TierFoundation() {
                 <h3 className="font-display font-bold text-foreground text-lg mb-1">Foundation Access</h3>
                 <p className="text-xs text-muted-foreground mb-6">Tier 1 — Starter</p>
 
-                <div className="mb-6 bg-[hsl(222,47%,11%)] border border-[hsl(217,32%,20%)] rounded-lg p-4">
+                <div className="mb-4 bg-[hsl(222,47%,11%)] border border-[hsl(217,32%,20%)] rounded-lg p-4">
                   <p className="text-xs text-muted-foreground mb-1">Monthly</p>
                   <p className="font-display font-bold text-3xl text-foreground">$29<span className="text-muted-foreground text-base font-normal">/mo</span></p>
                 </div>
@@ -141,16 +150,28 @@ export default function TierFoundation() {
                 </div>
 
                 <button
-                  className="w-full py-3.5 rounded bg-[hsl(210,50%,50%)] hover:bg-[hsl(210,50%,45%)] text-white font-semibold text-sm transition-colors mb-3"
+                  onClick={() => handleCheckout(monthly?.id)}
+                  disabled={pricesLoading || checkoutLoading || !monthly}
+                  className="w-full py-3.5 rounded bg-[hsl(210,50%,50%)] hover:bg-[hsl(210,50%,45%)] disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold text-sm transition-colors mb-3 flex items-center justify-center gap-2"
                   data-testid="foundation-join-btn"
                 >
-                  Get Started — $29/mo
+                  {checkoutLoading || pricesLoading ? (
+                    <><Loader2 className="w-4 h-4 animate-spin" /> {pricesLoading ? "Loading…" : "Processing…"}</>
+                  ) : (
+                    "Get Started — $29/mo"
+                  )}
                 </button>
                 <button
-                  className="w-full py-3.5 rounded border border-[hsl(217,32%,28%)] text-foreground hover:border-[hsl(217,32%,40%)] hover:bg-[hsl(217,32%,20%)] font-semibold text-sm transition-colors mb-6"
+                  onClick={() => handleCheckout(lifetime?.id)}
+                  disabled={pricesLoading || checkoutLoading || !lifetime}
+                  className="w-full py-3.5 rounded border border-[hsl(217,32%,28%)] text-foreground hover:border-[hsl(217,32%,40%)] hover:bg-[hsl(217,32%,20%)] disabled:opacity-60 disabled:cursor-not-allowed font-semibold text-sm transition-colors mb-6 flex items-center justify-center gap-2"
                   data-testid="foundation-lifetime-btn"
                 >
-                  Lifetime Access — $97
+                  {checkoutLoading || pricesLoading ? (
+                    <><Loader2 className="w-4 h-4 animate-spin" /> {pricesLoading ? "Loading…" : "Processing…"}</>
+                  ) : (
+                    "Lifetime Access — $97"
+                  )}
                 </button>
 
                 <p className="text-xs text-muted-foreground text-center mb-4">Cancel monthly plan at any time.</p>
