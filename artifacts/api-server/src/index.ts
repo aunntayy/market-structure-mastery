@@ -22,7 +22,7 @@ async function initStripe() {
 
     const { runMigrations } = await import('stripe-replit-sync');
     logger.info("Running Stripe schema migrations...");
-    await runMigrations({ databaseUrl, schema: 'stripe' });
+    await runMigrations({ databaseUrl, schema: 'stripe' } as any);
     logger.info("Stripe schema ready");
 
     const { getStripeSync } = await import('./stripeClient');
