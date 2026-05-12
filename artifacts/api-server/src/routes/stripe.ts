@@ -1,7 +1,17 @@
 import { Router, type IRouter } from 'express';
+import { getAuth } from '@clerk/express';
 import { getUncachableStripeClient, getStripePublishableKey } from '../stripeClient';
 
 const router: IRouter = Router();
+
+function requireAuth(req: any, res: any, next: any) {
+  const auth = getAuth(req);
+  if (!auth?.userId) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+  req.authUserId = auth.userId;
+  next();
+}
 
 router.get('/config', async (_req, res) => {
   try {
@@ -54,16 +64,19 @@ router.post('/checkout', async (req, res) => {
   try {
     const { priceId, email } = req.body;
     if (!priceId) {
-      return res.status(400).json({ error: 'priceId is required' });
+      res.status(400).json({ error: 'priceId is required' });
+      return;
     }
 
     const stripe = await getUncachableStripeClient();
     const price = await stripe.prices.retrieve(priceId);
 
     if (!price.active) {
-      return res.status(400).json({ error: 'Price is not active' });
+      res.status(400).json({ error: 'Price is not active' });
+      return;
     }
 
+    const auth = getAuth(req);
     const baseUrl = `https://${process.env.REPLIT_DOMAINS?.split(',')[0]}`;
     const isSubscription = price.type === 'recurring';
 
@@ -79,7 +92,94 @@ router.post('/checkout', async (req, res) => {
       sessionParams.customer_email = email;
     }
 
+    if (auth?.userId) {
+      const metadata = { clerk_user_id: auth.userId };
+      if (isSubscription) {
+        sessionParams.subscription_data = { metadata };
+      } else {
+        sessionParams.payment_intent_data = { metadata };
+      }
+    }
+
     const session = await stripe.checkout.sessions.create(sessionParams);
+    res.json({ url: session.url });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.get('/me/subscription', requireAuth, async (req, res) => {
+  try {
+    const { email } = req.query;
+    if (!email || typeof email !== 'string') {
+      res.status(400).json({ error: 'email query param required' });
+      return;
+    }
+
+    const stripe = await getUncachableStripeClient();
+    const customers = await stripe.customers.list({ email, limit: 5 });
+
+    if (!customers.data.length) {
+      res.json({ subscription: null, customer: null });
+      return;
+    }
+
+    const customer = customers.data[0];
+    const subscriptions = await stripe.subscriptions.list({
+      customer: customer.id,
+      status: 'active',
+      limit: 5,
+      expand: ['data.items.data.price.product'],
+    });
+
+    const activeSub = subscriptions.data[0] || null;
+    let tierName: string | null = null;
+
+    if (activeSub) {
+      const product = activeSub.items.data[0]?.price?.product;
+      if (product && typeof product !== 'string') {
+        tierName = (product as any).name || null;
+      }
+    }
+
+    res.json({
+      subscription: activeSub
+        ? {
+            id: activeSub.id,
+            status: activeSub.status,
+            tierName,
+            currentPeriodEnd: (activeSub as any).current_period_end,
+          }
+        : null,
+      customerId: customer.id,
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.post('/me/billing-portal', requireAuth, async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      res.status(400).json({ error: 'email is required' });
+      return;
+    }
+
+    const stripe = await getUncachableStripeClient();
+    const customers = await stripe.customers.list({ email, limit: 5 });
+
+    if (!customers.data.length) {
+      res.status(404).json({ error: 'No billing account found for this email' });
+      return;
+    }
+
+    const baseUrl = `https://${process.env.REPLIT_DOMAINS?.split(',')[0]}`;
+    const session = await stripe.billingPortal.sessions.create({
+      customer: customers.data[0].id,
+      return_url: `${baseUrl}/dashboard`,
+    });
+
     res.json({ url: session.url });
   } catch (err: any) {
     res.status(500).json({ error: err.message });

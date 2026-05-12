@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 48" fill="none">
+  <rect width="36" height="36" x="6" y="6" rx="8" fill="hsl(43,74%,66%)"/>
+  <polyline points="14,30 22,20 28,25 34,14" stroke="hsl(222,47%,11%)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <text x="52" y="32" font-family="'Space Grotesk', 'Inter', sans-serif" font-weight="700" font-size="18" fill="hsl(0,0%,95%)">Institutional</text>
+  <text x="52" y="32" font-family="'Space Grotesk', 'Inter', sans-serif" font-weight="700" font-size="18" fill="hsl(43,74%,66%)" dx="109">Edge</text>
+</svg>

@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { motion, useInView } from "framer-motion";
+import { useUser, Show } from "@clerk/react";
 import {
   BarChart2, BookOpen, Brain, Shield, Target, TrendingUp,
   ChevronDown, CheckCircle, ArrowRight, Menu, X, Mail, MessageSquare,
-  Twitter, Youtube, Star
+  Twitter, Youtube, Star, LogIn, LayoutDashboard
 } from "lucide-react";
 
 const fadeUp = {
@@ -30,6 +31,8 @@ function AnimatedSection({ children, className = "" }: { children: React.ReactNo
 function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { user, isLoaded } = useUser();
+  const [, setLocation] = useLocation();
 
   useEffect(() => {
     const handler = () => setScrolled(window.scrollY > 20);
@@ -49,6 +52,10 @@ function Navbar() {
     const el = document.querySelector(id);
     if (el) el.scrollIntoView({ behavior: "smooth" });
   };
+
+  const initials = user
+    ? ((user.firstName?.[0] ?? "") + (user.lastName?.[0] ?? "")).toUpperCase() || user.username?.[0]?.toUpperCase() || "U"
+    : "";
 
   return (
     <nav
@@ -78,13 +85,47 @@ function Navbar() {
               {link.label}
             </button>
           ))}
-          <button
-            onClick={() => scrollTo("#pricing")}
-            className="text-sm bg-primary text-primary-foreground px-5 py-2 rounded font-semibold hover:bg-primary/90 transition-colors"
-            data-testid="nav-cta"
-          >
-            Join Now
-          </button>
+          {isLoaded && (
+            <>
+              <Show when="signed-out">
+                <Link
+                  href="/sign-in"
+                  className="text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5"
+                  data-testid="nav-sign-in"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  Sign In
+                </Link>
+                <button
+                  onClick={() => scrollTo("#pricing")}
+                  className="text-sm bg-primary text-primary-foreground px-5 py-2 rounded font-semibold hover:bg-primary/90 transition-colors"
+                  data-testid="nav-cta"
+                >
+                  Join Now
+                </button>
+              </Show>
+              <Show when="signed-in">
+                <Link
+                  href="/dashboard"
+                  className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                  data-testid="nav-dashboard"
+                >
+                  <LayoutDashboard className="w-4 h-4" />
+                  Dashboard
+                </Link>
+                <Link
+                  href="/dashboard"
+                  className="flex items-center gap-2 bg-[hsl(217,32%,17%)] border border-[hsl(217,32%,28%)] hover:border-primary/40 px-3 py-1.5 rounded-full transition-colors"
+                  data-testid="nav-user-avatar"
+                >
+                  <div className="w-5 h-5 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center">
+                    <span className="text-primary font-semibold text-[10px]">{initials}</span>
+                  </div>
+                  <span className="text-sm text-foreground">{user?.firstName ?? user?.username ?? "Account"}</span>
+                </Link>
+              </Show>
+            </>
+          )}
         </div>
 
         <button className="md:hidden text-foreground" onClick={() => setMobileOpen(!mobileOpen)} data-testid="mobile-menu-toggle">
@@ -109,13 +150,39 @@ function Navbar() {
               {link.label}
             </button>
           ))}
-          <button
-            onClick={() => scrollTo("#pricing")}
-            className="text-sm bg-primary text-primary-foreground px-5 py-2.5 rounded font-semibold w-full"
-            data-testid="mobile-nav-cta"
-          >
-            Join Now
-          </button>
+          {isLoaded && (
+            <>
+              <Show when="signed-out">
+                <Link
+                  href="/sign-in"
+                  className="text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
+                  onClick={() => setMobileOpen(false)}
+                  data-testid="mobile-nav-sign-in"
+                >
+                  <LogIn className="w-4 h-4" />
+                  Sign In
+                </Link>
+                <button
+                  onClick={() => scrollTo("#pricing")}
+                  className="text-sm bg-primary text-primary-foreground px-5 py-2.5 rounded font-semibold w-full"
+                  data-testid="mobile-nav-cta"
+                >
+                  Join Now
+                </button>
+              </Show>
+              <Show when="signed-in">
+                <Link
+                  href="/dashboard"
+                  className="text-sm bg-primary text-primary-foreground px-5 py-2.5 rounded font-semibold w-full flex items-center justify-center gap-2"
+                  onClick={() => setMobileOpen(false)}
+                  data-testid="mobile-nav-dashboard"
+                >
+                  <LayoutDashboard className="w-4 h-4" />
+                  My Dashboard
+                </Link>
+              </Show>
+            </>
+          )}
         </div>
       </div>
     </nav>
