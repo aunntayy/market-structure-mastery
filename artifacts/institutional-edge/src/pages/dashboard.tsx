@@ -12,7 +12,8 @@ interface SubscriptionData {
     id: string;
     status: string;
     tierName: string | null;
-    currentPeriodEnd: number;
+    currentPeriodEnd: number | null;
+    isLifetime: boolean;
   } | null;
   customerId: string | null;
 }
@@ -21,13 +22,16 @@ function useSubscription(email: string | undefined) {
   return useQuery<SubscriptionData>({
     queryKey: ["subscription", email],
     queryFn: async () => {
-      if (!email) return { subscription: null, customerId: null };
-      const res = await fetch(`/api/me/subscription?email=${encodeURIComponent(email)}`);
+      const url = email
+        ? `/api/me/subscription?email=${encodeURIComponent(email)}`
+        : `/api/me/subscription`;
+      const res = await fetch(url);
       if (!res.ok) throw new Error("Failed to fetch subscription");
       return res.json();
     },
-    enabled: !!email,
-    staleTime: 60_000,
+    retry: 1,
+    staleTime: 30_000,
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -107,6 +111,7 @@ export default function Dashboard() {
         year: "numeric",
       })
     : null;
+  const isLifetime = subData?.subscription?.isLifetime ?? false;
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -162,11 +167,13 @@ export default function Dashboard() {
                 ) : subData?.subscription ? (
                   <>
                     <TierBadge name={subData.subscription.tierName} />
-                    {periodEnd && (
-                      <p className="text-xs text-muted-foreground mt-3">
-                        Next billing date: <span className="text-foreground">{periodEnd}</span>
-                      </p>
-                    )}
+                    <p className="text-xs text-muted-foreground mt-3">
+                      {isLifetime
+                        ? <span className="text-primary font-medium">Lifetime access — no renewal needed</span>
+                        : periodEnd
+                          ? <>Next billing date: <span className="text-foreground">{periodEnd}</span></>
+                          : null}
+                    </p>
                   </>
                 ) : (
                   <p className="text-foreground font-medium">No active subscription</p>

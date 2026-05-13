@@ -29,11 +29,11 @@ async function fetchProductsWithPrices(): Promise<Product[]> {
   return data.data;
 }
 
-async function createCheckoutSession(priceId: string): Promise<string> {
+async function createCheckoutSession(priceId: string, email?: string): Promise<string> {
   const res = await fetch("/api/checkout", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ priceId }),
+    body: JSON.stringify({ priceId, email }),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
@@ -64,7 +64,7 @@ export function useProductPrices(productName: string) {
 }
 
 export function useCheckout() {
-  const { isSignedIn, isLoaded } = useUser();
+  const { isSignedIn, isLoaded, user } = useUser();
   const [, setLocation] = useLocation();
 
   const mutation = useMutation({
@@ -77,7 +77,8 @@ export function useCheckout() {
         return;
       }
 
-      const url = await createCheckoutSession(priceId);
+      const email = user?.primaryEmailAddress?.emailAddress;
+      const url = await createCheckoutSession(priceId, email);
       window.location.href = url;
     },
   });

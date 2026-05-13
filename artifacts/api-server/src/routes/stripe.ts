@@ -110,49 +110,94 @@ router.post('/checkout', requireAuth, async (req, res) => {
 
 router.get('/me/subscription', requireAuth, async (req, res) => {
   try {
+    const userId = (req as any).authUserId as string;
     const { email } = req.query;
-    if (!email || typeof email !== 'string') {
-      res.status(400).json({ error: 'email query param required' });
-      return;
-    }
-
     const stripe = await getUncachableStripeClient();
-    const customers = await stripe.customers.list({ email, limit: 5 });
 
-    if (!customers.data.length) {
-      res.json({ subscription: null, customer: null });
-      return;
-    }
-
-    const customer = customers.data[0];
-    const subscriptions = await stripe.subscriptions.list({
-      customer: customer.id,
-      status: 'active',
-      limit: 5,
+    // --- 1. Search active subscriptions by clerk_user_id metadata (most reliable) ---
+    const subSearch = await stripe.subscriptions.search({
+      query: `metadata["clerk_user_id"]:"${userId}" AND status:"active"`,
       expand: ['data.items.data.price.product'],
+      limit: 1,
     });
 
-    const activeSub = subscriptions.data[0] || null;
-    let tierName: string | null = null;
-
-    if (activeSub) {
+    if (subSearch.data.length > 0) {
+      const activeSub = subSearch.data[0];
       const product = activeSub.items.data[0]?.price?.product;
-      if (product && typeof product !== 'string') {
-        tierName = (product as any).name || null;
+      const tierName = (product && typeof product !== 'string') ? (product as any).name ?? null : null;
+      res.json({
+        subscription: {
+          id: activeSub.id,
+          status: activeSub.status,
+          tierName,
+          currentPeriodEnd: (activeSub as any).current_period_end,
+          isLifetime: false,
+        },
+        customerId: typeof activeSub.customer === 'string' ? activeSub.customer : activeSub.customer?.id ?? null,
+      });
+      return;
+    }
+
+    // --- 2. Check for completed one-time (lifetime) purchases by clerk_user_id ---
+    const piSearch = await stripe.paymentIntents.search({
+      query: `metadata["clerk_user_id"]:"${userId}" AND status:"succeeded"`,
+      expand: ['data.latest_charge'],
+      limit: 1,
+    });
+
+    if (piSearch.data.length > 0) {
+      const pi = piSearch.data[0];
+      // Fetch checkout session for this payment intent to get product name
+      const sessions = await stripe.checkout.sessions.list({
+        payment_intent: pi.id,
+        expand: ['data.line_items.data.price.product'],
+        limit: 1,
+      });
+      const session = sessions.data[0];
+      const lineItem = session?.line_items?.data[0];
+      const product = lineItem?.price?.product;
+      const tierName = (product && typeof product !== 'string') ? (product as any).name ?? 'Lifetime Access' : 'Lifetime Access';
+      res.json({
+        subscription: {
+          id: pi.id,
+          status: 'active',
+          tierName,
+          currentPeriodEnd: null,
+          isLifetime: true,
+        },
+        customerId: typeof pi.customer === 'string' ? pi.customer : (pi.customer as any)?.id ?? null,
+      });
+      return;
+    }
+
+    // --- 3. Fallback: email-based customer lookup ---
+    if (email && typeof email === 'string') {
+      const customers = await stripe.customers.list({ email, limit: 5 });
+      if (customers.data.length > 0) {
+        const customer = customers.data[0];
+        const subscriptions = await stripe.subscriptions.list({
+          customer: customer.id,
+          status: 'active',
+          limit: 5,
+          expand: ['data.items.data.price.product'],
+        });
+        const activeSub = subscriptions.data[0] || null;
+        let tierName: string | null = null;
+        if (activeSub) {
+          const product = activeSub.items.data[0]?.price?.product;
+          if (product && typeof product !== 'string') tierName = (product as any).name ?? null;
+        }
+        res.json({
+          subscription: activeSub
+            ? { id: activeSub.id, status: activeSub.status, tierName, currentPeriodEnd: (activeSub as any).current_period_end, isLifetime: false }
+            : null,
+          customerId: customer.id,
+        });
+        return;
       }
     }
 
-    res.json({
-      subscription: activeSub
-        ? {
-            id: activeSub.id,
-            status: activeSub.status,
-            tierName,
-            currentPeriodEnd: (activeSub as any).current_period_end,
-          }
-        : null,
-      customerId: customer.id,
-    });
+    res.json({ subscription: null, customerId: null });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
