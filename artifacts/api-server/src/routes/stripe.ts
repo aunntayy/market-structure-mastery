@@ -128,17 +128,25 @@ router.get('/me/subscription', requireAuth, async (req, res) => {
     }
 
     // --- Check for active recurring subscription ---
+    // Expand max 4 levels: data.items.data.price (product fetched separately)
     const subscriptions = await stripe.subscriptions.list({
       customer: customer.id,
       status: 'active',
       limit: 5,
-      expand: ['data.items.data.price.product'],
+      expand: ['data.items.data.price'],
     });
 
     const activeSub = subscriptions.data[0] ?? null;
     if (activeSub) {
-      const product = activeSub.items.data[0]?.price?.product;
-      const tierName = (product && typeof product !== 'string') ? (product as any).name ?? null : null;
+      const price = activeSub.items.data[0]?.price;
+      let tierName: string | null = null;
+      if (price) {
+        const productId = typeof price.product === 'string' ? price.product : (price.product as any)?.id;
+        if (productId) {
+          const product = await stripe.products.retrieve(productId);
+          tierName = product.name ?? null;
+        }
+      }
       res.json({
         subscription: {
           id: activeSub.id,
@@ -153,10 +161,11 @@ router.get('/me/subscription', requireAuth, async (req, res) => {
     }
 
     // --- Check for completed one-time (lifetime) checkout session ---
+    // Expand max 4 levels: data.line_items.data.price (product fetched separately)
     const sessions = await stripe.checkout.sessions.list({
       customer: customer.id,
       limit: 10,
-      expand: ['data.line_items.data.price.product'],
+      expand: ['data.line_items.data.price'],
     });
 
     const lifetimeSession = sessions.data.find(
@@ -164,11 +173,15 @@ router.get('/me/subscription', requireAuth, async (req, res) => {
     ) ?? null;
 
     if (lifetimeSession) {
-      const lineItem = lifetimeSession.line_items?.data[0];
-      const product = lineItem?.price?.product;
-      const tierName = (product && typeof product !== 'string')
-        ? (product as any).name ?? 'Lifetime Access'
-        : 'Lifetime Access';
+      const price = lifetimeSession.line_items?.data[0]?.price;
+      let tierName = 'Lifetime Access';
+      if (price) {
+        const productId = typeof price.product === 'string' ? price.product : (price.product as any)?.id;
+        if (productId) {
+          const product = await stripe.products.retrieve(productId);
+          tierName = product.name ?? 'Lifetime Access';
+        }
+      }
       res.json({
         subscription: {
           id: lifetimeSession.id,
