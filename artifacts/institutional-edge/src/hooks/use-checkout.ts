@@ -1,4 +1,8 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useUser } from "@clerk/react";
+import { useLocation } from "wouter";
+
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 interface Price {
   id: string;
@@ -60,8 +64,19 @@ export function useProductPrices(productName: string) {
 }
 
 export function useCheckout() {
+  const { isSignedIn, isLoaded } = useUser();
+  const [, setLocation] = useLocation();
+
   const mutation = useMutation({
     mutationFn: async (priceId: string) => {
+      if (!isLoaded) return;
+
+      if (!isSignedIn) {
+        const currentPath = window.location.pathname;
+        setLocation(`${basePath}/sign-in?redirect_url=${encodeURIComponent(currentPath)}`);
+        return;
+      }
+
       const url = await createCheckoutSession(priceId);
       window.location.href = url;
     },

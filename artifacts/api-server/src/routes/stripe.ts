@@ -60,7 +60,7 @@ router.get('/products-with-prices', async (_req, res) => {
   }
 });
 
-router.post('/checkout', async (req, res) => {
+router.post('/checkout', requireAuth, async (req, res) => {
   try {
     const { priceId, email } = req.body;
     if (!priceId) {
