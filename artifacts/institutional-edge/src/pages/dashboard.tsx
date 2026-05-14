@@ -200,7 +200,7 @@ export default function Dashboard() {
               </button>
             ) : (
               <Link
-                href="/#pricing"
+                href="/plans"
                 className="inline-flex items-center gap-2 bg-primary text-primary-foreground hover:bg-primary/90 font-semibold text-sm px-5 py-2.5 rounded transition-colors"
               >
                 View Membership Plans
