@@ -423,24 +423,11 @@ function WhoItsFor() {
 }
 
 function ProgramOffer() {
-  const [billing, setBilling] = useState<"monthly" | "lifetime">("monthly");
   const { data: products, isLoading: productsLoading } = useProducts();
   const { checkout, isLoading: checkoutLoading } = useCheckout();
 
   const product = products?.[0] ?? null;
-  const monthly = product?.prices.find((p) => !!p.recurring) ?? null;
-  const lifetime = product?.prices.find((p) => p.type === "one_time") ?? null;
-  const currentPrice = billing === "monthly" ? monthly : (lifetime ?? monthly);
-  const hasLifetime = !!lifetime;
-
-  const formatPrice = (amount: number | null) => {
-    if (!amount) return null;
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "usd",
-      maximumFractionDigits: 0,
-    }).format(amount / 100);
-  };
+  const oneTimePrice = product?.prices.find((p) => p.type === "one_time") ?? null;
 
   return (
     <section id="program" className="py-28 px-6 bg-[hsl(222,47%,9%)]" data-testid="pricing-section">
@@ -486,65 +473,19 @@ function ProgramOffer() {
               <div className="sticky top-24 bg-[hsl(217,32%,13%)] border border-[hsl(43,74%,40%)] rounded-xl overflow-hidden ring-1 ring-[hsl(43,74%,66%,0.2)]">
                 <div className="h-0.5 bg-gradient-to-r from-transparent via-primary to-transparent" />
                 <div className="p-6">
-                  <p className="text-xs text-primary font-medium tracking-widest uppercase mb-4">Enroll Now</p>
-
-                  {hasLifetime && (
-                    <div className="flex items-center bg-[hsl(217,32%,17%)] border border-[hsl(217,32%,24%)] rounded-lg p-1 mb-5">
-                      <button
-                        onClick={() => setBilling("monthly")}
-                        className={`flex-1 py-1.5 rounded text-sm font-medium transition-all ${
-                          billing === "monthly"
-                            ? "bg-primary text-primary-foreground"
-                            : "text-muted-foreground hover:text-foreground"
-                        }`}
-                        data-testid="billing-monthly"
-                      >
-                        Monthly
-                      </button>
-                      <button
-                        onClick={() => setBilling("lifetime")}
-                        className={`flex-1 py-1.5 rounded text-sm font-medium transition-all ${
-                          billing === "lifetime"
-                            ? "bg-primary text-primary-foreground"
-                            : "text-muted-foreground hover:text-foreground"
-                        }`}
-                        data-testid="billing-lifetime"
-                      >
-                        One-Time
-                      </button>
-                    </div>
-                  )}
+                  <p className="text-xs text-primary font-medium tracking-widest uppercase mb-4">One-Time Enrollment</p>
 
                   <div className="mb-6">
-                    {productsLoading ? (
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span className="text-sm">Loading…</span>
-                      </div>
-                    ) : currentPrice ? (
-                      <>
-                        <div className="flex items-baseline gap-1.5">
-                          <span className="font-display font-bold text-4xl text-foreground">
-                            {formatPrice(currentPrice.unit_amount)}
-                          </span>
-                          <span className="text-muted-foreground text-sm">
-                            {billing === "monthly" ? "/month" : " one-time"}
-                          </span>
-                        </div>
-                        {billing === "monthly" && hasLifetime && (
-                          <p className="text-xs text-muted-foreground mt-1">
-                            or {formatPrice(lifetime?.unit_amount ?? null)} for lifetime access
-                          </p>
-                        )}
-                      </>
-                    ) : (
-                      <p className="text-lg font-semibold text-foreground">Contact for pricing</p>
-                    )}
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="font-display font-bold text-5xl text-foreground">$2,222</span>
+                      <span className="text-muted-foreground text-sm">one-time</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-2">Full lifetime access. Pay once, own it forever.</p>
                   </div>
 
                   <button
-                    onClick={() => currentPrice && checkout(currentPrice.id)}
-                    disabled={!currentPrice || checkoutLoading}
+                    onClick={() => oneTimePrice && checkout(oneTimePrice.id)}
+                    disabled={!oneTimePrice || checkoutLoading}
                     className="w-full py-3.5 rounded font-semibold text-sm bg-primary text-primary-foreground hover:bg-primary/90 transition-all disabled:opacity-50"
                     data-testid="tier-cta-0"
                   >
@@ -553,9 +494,10 @@ function ProgramOffer() {
 
                   <div className="mt-4 space-y-2">
                     {[
-                      "Instant access after enrollment",
+                      "Instant lifetime access after enrollment",
+                      "All 8 modules included",
                       "Discord community included",
-                      "Cancel anytime (monthly)",
+                      "No recurring charges",
                     ].map((item, i) => (
                       <div key={i} className="flex items-center gap-2">
                         <div className="w-1 h-1 rounded-full bg-primary/60" />
