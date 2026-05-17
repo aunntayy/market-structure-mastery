@@ -734,7 +734,9 @@ function Footer() {
             ))}
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <Link href="/story" className="text-xs text-muted-foreground hover:text-foreground transition-colors">Our Story</Link>
+            <Link href="/testimonials" className="text-xs text-muted-foreground hover:text-foreground transition-colors">Testimonials</Link>
             <Link href="/disclaimer" className="text-xs text-muted-foreground hover:text-foreground transition-colors" data-testid="footer-disclaimer">Disclaimer</Link>
             <Link href="/terms" className="text-xs text-muted-foreground hover:text-foreground transition-colors" data-testid="footer-terms">Terms</Link>
             <Link href="/privacy" className="text-xs text-muted-foreground hover:text-foreground transition-colors" data-testid="footer-privacy">Privacy</Link>
