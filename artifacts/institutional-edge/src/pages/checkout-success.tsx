@@ -53,11 +53,11 @@ export default function CheckoutSuccess() {
           </div>
 
           <Link
-            href="/"
+            href="/dashboard"
             className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm px-8 py-3.5 rounded transition-colors"
-            data-testid="back-to-home"
+            data-testid="go-to-dashboard"
           >
-            Back to Home
+            Go to Your Dashboard
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>

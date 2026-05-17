@@ -92,6 +92,11 @@ router.post('/checkout', requireAuth, async (req, res) => {
       sessionParams.customer_email = email;
     }
 
+    // Always create a Stripe customer so email-based lookup works reliably
+    if (!isSubscription) {
+      sessionParams.customer_creation = 'always';
+    }
+
     if (auth?.userId) {
       const metadata = { clerk_user_id: auth.userId };
       if (isSubscription) {
@@ -113,6 +118,9 @@ router.get('/me/subscription', requireAuth, async (req, res) => {
     const { email } = req.query;
     const stripe = await getUncachableStripeClient();
 
+    // Prevent HTTP caching so dashboard always reflects current purchase state
+    res.setHeader('Cache-Control', 'no-store');
+
     if (!email || typeof email !== 'string') {
       res.json({ subscription: null, customerId: null });
       return;
@@ -123,6 +131,40 @@ router.get('/me/subscription', requireAuth, async (req, res) => {
     const customer = customers.data[0] ?? null;
 
     if (!customer) {
+      // Fallback: search checkout sessions by customer_email (handles purchases where
+      // no Stripe customer record was created, e.g. older one-time payments)
+      const allSessions = await stripe.checkout.sessions.list({ limit: 50 });
+      const matchingSession = allSessions.data.find(
+        (s) => s.status === 'complete' && s.mode === 'payment' && s.customer_email === email
+      ) ?? null;
+
+      if (matchingSession) {
+        // Retrieve with expansion to get price/product details
+        const fullSession = await stripe.checkout.sessions.retrieve(matchingSession.id, {
+          expand: ['line_items.data.price'],
+        });
+        const price = fullSession.line_items?.data[0]?.price;
+        let tierName = 'Lifetime Access';
+        if (price) {
+          const productId = typeof price.product === 'string' ? price.product : (price.product as any)?.id;
+          if (productId) {
+            const product = await stripe.products.retrieve(productId);
+            tierName = product.name ?? 'Lifetime Access';
+          }
+        }
+        res.json({
+          subscription: {
+            id: matchingSession.id,
+            status: 'active',
+            tierName,
+            currentPeriodEnd: null,
+            isLifetime: true,
+          },
+          customerId: null,
+        });
+        return;
+      }
+
       res.json({ subscription: null, customerId: null });
       return;
     }
