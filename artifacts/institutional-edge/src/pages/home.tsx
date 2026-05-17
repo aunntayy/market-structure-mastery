@@ -5,8 +5,9 @@ import { useUser, Show } from "@clerk/react";
 import {
   BarChart2, BookOpen, Brain, Shield, Target, TrendingUp,
   ChevronDown, CheckCircle, ArrowRight, Menu, X, Mail, MessageSquare,
-  Twitter, Youtube, Star, LogIn, LayoutDashboard
+  Twitter, Youtube, Star, LogIn, LayoutDashboard, Loader2,
 } from "lucide-react";
+import { useProducts, useCheckout } from "@/hooks/use-checkout";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 32 },
@@ -42,7 +43,7 @@ function Navbar() {
 
   const navLinks = [
     { label: "Home", href: "#hero" },
-    { label: "Memberships", href: "#pricing" },
+    { label: "Program", href: "#program" },
     { label: "About", href: "#about" },
     { label: "Contact", href: "#contact" },
   ];
@@ -163,11 +164,11 @@ function Navbar() {
                   Sign In
                 </Link>
                 <button
-                  onClick={() => scrollTo("#pricing")}
+                  onClick={() => scrollTo("#program")}
                   className="text-sm bg-primary text-primary-foreground px-5 py-2.5 rounded font-semibold w-full"
                   data-testid="mobile-nav-cta"
                 >
-                  Join Now
+                  Join the Program
                 </button>
               </Show>
               <Show when="signed-in">
@@ -245,11 +246,11 @@ function Hero() {
           className="flex flex-col sm:flex-row gap-4 justify-center"
         >
           <button
-            onClick={() => scrollTo("#pricing")}
+            onClick={() => scrollTo("#program")}
             className="group inline-flex items-center gap-2 bg-primary text-primary-foreground px-8 py-3.5 rounded font-semibold text-sm hover:bg-primary/90 transition-all hover:gap-3"
             data-testid="hero-cta-primary"
           >
-            View Memberships
+            Join the Program
             <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
           </button>
           <button
@@ -279,13 +280,55 @@ function Hero() {
   );
 }
 
-const teachItems = [
-  { icon: TrendingUp, title: "Market Structure", desc: "Understand how price moves — highs, lows, shifts in structure, and what they mean for your bias." },
-  { icon: Target, title: "Liquidity Concepts", desc: "Identify where stop hunts happen, how institutional orders are filled, and how to position around key liquidity pools." },
-  { icon: Shield, title: "Risk Management", desc: "Protect your capital with proven position sizing, drawdown rules, and risk-to-reward frameworks used by professionals." },
-  { icon: Brain, title: "Trade Psychology", desc: "Build the mental discipline required to stay consistent. Learn how to manage emotional reactions to wins and losses." },
-  { icon: BarChart2, title: "Execution Models", desc: "Entry triggers, confirmation signals, and order management strategies built around institutional price behavior." },
-  { icon: BookOpen, title: "Trade Reviews", desc: "Detailed breakdowns of real setups — what worked, what didn't, and why. Learn from active market analysis." },
+const modules = [
+  {
+    number: "01",
+    title: "Market Foundations",
+    tags: ["Sessions", "Volatility", "Market Mechanics", "Risk Management"],
+    desc: "Build your foundation before advanced concepts. Understand how price moves, why it moves, and the macro-structure of markets.",
+  },
+  {
+    number: "02",
+    title: "Market Structure — SMC Core",
+    tags: ["BOS", "CHoCH", "Liquidity", "Premium & Discount"],
+    desc: "The core of the Smart Money framework. Break of Structure, CHoCH, internal vs external liquidity, and reading price narrative.",
+  },
+  {
+    number: "03",
+    title: "Volume Profile",
+    tags: ["POC", "HVN / LVN", "Value Area", "Session Profiles"],
+    desc: "Where most SMC courses fall short. Use Volume Profile to validate setups and understand price acceptance and rejection.",
+  },
+  {
+    number: "04",
+    title: "SMC + Volume Profile Combined",
+    tags: ["Liquidity Sweeps", "FVG Alignment", "Session Bias"],
+    desc: "The real edge. Combine SMC with Volume Profile to build high-probability confluences most traders never see.",
+  },
+  {
+    number: "05",
+    title: "Execution Models",
+    tags: ["Entry Timing", "Confirmation", "Trade Management", "Scaling"],
+    desc: "When and how to enter. Confirmation models, session-based execution, and managing positions from entry to exit.",
+  },
+  {
+    number: "06",
+    title: "Risk Management",
+    tags: ["Position Sizing", "Drawdown Control", "R:R"],
+    desc: "What separates consistent traders from signal followers. Position sizing, drawdown rules, and how to protect your capital.",
+  },
+  {
+    number: "07",
+    title: "Psychology & Discipline",
+    tags: ["Patience", "Bias Control", "Journaling", "Process Trading"],
+    desc: "The overlooked edge. Build mental frameworks for staying consistent when markets push back.",
+  },
+  {
+    number: "08",
+    title: "Live Market Breakdowns",
+    tags: ["Weekly Reviews", "Session Walkthroughs", "Chart Analysis"],
+    desc: "Ongoing recorded examples and walkthroughs — real markets analyzed through the institutional lens.",
+  },
 ];
 
 function WhatYouLearn() {
@@ -296,27 +339,39 @@ function WhatYouLearn() {
           <motion.div variants={fadeUp} className="text-center mb-16">
             <p className="text-xs text-primary font-medium tracking-widest uppercase mb-4">Curriculum</p>
             <h2 className="font-display font-bold text-4xl md:text-5xl text-foreground mb-4">
-              What You Will Learn
+              8 Structured Modules
             </h2>
             <p className="text-muted-foreground max-w-xl mx-auto">
-              A structured path from foundational concepts to advanced institutional frameworks — everything in a logical, systematic order.
+              A complete path from foundations to advanced institutional execution — built in a deliberate, logical order.
             </p>
           </motion.div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {teachItems.map((item, i) => (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {modules.map((mod, i) => (
               <motion.div
-                key={item.title}
+                key={mod.number}
                 variants={fadeUp}
                 custom={i}
-                className="group bg-[hsl(217,32%,14%)] border border-[hsl(217,32%,20%)] rounded-xl p-6 hover:border-[hsl(43,74%,66%,0.3)] hover:bg-[hsl(217,32%,15%)] transition-all duration-300"
+                className="group flex gap-5 bg-[hsl(217,32%,14%)] border border-[hsl(217,32%,20%)] rounded-xl p-5 hover:border-[hsl(43,74%,66%,0.3)] hover:bg-[hsl(217,32%,15%)] transition-all duration-300"
                 data-testid={`teach-card-${i}`}
               >
-                <div className="w-10 h-10 rounded-lg bg-[hsl(43,74%,66%,0.1)] border border-[hsl(43,74%,66%,0.2)] flex items-center justify-center mb-4 group-hover:bg-[hsl(43,74%,66%,0.15)] transition-colors">
-                  <item.icon className="w-5 h-5 text-primary" strokeWidth={1.75} />
+                <div className="shrink-0 w-10 h-10 rounded-lg bg-[hsl(43,74%,66%,0.1)] border border-[hsl(43,74%,66%,0.2)] flex items-center justify-center font-display font-bold text-sm text-primary group-hover:bg-[hsl(43,74%,66%,0.15)] transition-colors">
+                  {mod.number}
                 </div>
-                <h3 className="font-display font-semibold text-foreground text-base mb-2">{item.title}</h3>
-                <p className="text-muted-foreground text-sm leading-relaxed">{item.desc}</p>
+                <div>
+                  <h3 className="font-display font-semibold text-foreground text-base mb-1">{mod.title}</h3>
+                  <p className="text-muted-foreground text-sm leading-relaxed mb-2">{mod.desc}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {mod.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[hsl(43,74%,66%,0.08)] border border-[hsl(43,74%,66%,0.15)] text-primary/80"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
               </motion.div>
             ))}
           </div>
@@ -367,231 +422,151 @@ function WhoItsFor() {
   );
 }
 
-const tiers = [
-  {
-    tier: "Tier 1",
-    name: "Foundation Access",
-    badge: "Starter",
-    monthly: "$29",
-    oneTime: "$97",
-    accentColor: "hsl(210,50%,65%)",
-    featured: false,
-    applicationOnly: false,
-    href: "/tier-foundation",
-    includes: [
-      "Beginner trading foundations",
-      "Introduction to market structure",
-      "Basic liquidity concepts",
-      "Risk management fundamentals",
-      "Weekly market watchlists",
-      "Beginner Discord access",
-      "Educational updates",
-    ],
-    cta: "Get Started",
-  },
-  {
-    tier: "Tier 2",
-    name: "Institutional Edge Core",
-    badge: "Core",
-    monthly: "$79",
-    oneTime: "$297",
-    accentColor: "hsl(43,74%,66%)",
-    featured: true,
-    applicationOnly: false,
-    href: "/tier-core",
-    includes: [
-      "Full course access",
-      "Institutional-style trading concepts",
-      "Liquidity and imbalance education",
-      "Fair Value Gap (FVG) models",
-      "Trade execution frameworks",
-      "Detailed trade breakdowns",
-      "Core Discord community access",
-      "Weekly educational updates",
-    ],
-    cta: "Most Popular — Join Core",
-  },
-  {
-    tier: "Tier 3",
-    name: "Elite Trader Mentorship",
-    badge: "Mentorship",
-    monthly: "$249",
-    oneTime: "",
-    accentColor: "hsl(280,60%,70%)",
-    featured: false,
-    applicationOnly: false,
-    href: "/tier-elite",
-    includes: [
-      "Everything in Institutional Edge Core",
-      "Weekly live mentorship sessions",
-      "Trade review discussions",
-      "Trader psychology coaching",
-      "Execution refinement",
-      "Accountability systems",
-      "Priority Q&A support",
-      "Private mentorship channels",
-    ],
-    cta: "Join Mentorship",
-  },
-  {
-    tier: "Tier 4",
-    name: "Institutional Circle",
-    badge: "Elite",
-    monthly: "",
-    oneTime: "",
-    accentColor: "hsl(0,70%,70%)",
-    featured: false,
-    applicationOnly: true,
-    href: "/tier-institutional",
-    includes: [
-      "Personalized feedback",
-      "Advanced trade discussions",
-      "Private mentorship access",
-      "Direct communication opportunities",
-      "Priority educational support",
-      "Exclusive strategy discussions",
-      "Advanced execution analysis",
-    ],
-    cta: "Apply Now",
-  },
-];
-
-function Pricing() {
+function ProgramOffer() {
   const [billing, setBilling] = useState<"monthly" | "lifetime">("monthly");
+  const { data: products, isLoading: productsLoading } = useProducts();
+  const { checkout, isLoading: checkoutLoading } = useCheckout();
+
+  const product = products?.[0] ?? null;
+  const monthly = product?.prices.find((p) => !!p.recurring) ?? null;
+  const lifetime = product?.prices.find((p) => p.type === "one_time") ?? null;
+  const currentPrice = billing === "monthly" ? monthly : (lifetime ?? monthly);
+  const hasLifetime = !!lifetime;
+
+  const formatPrice = (amount: number | null) => {
+    if (!amount) return null;
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "usd",
+      maximumFractionDigits: 0,
+    }).format(amount / 100);
+  };
 
   return (
-    <section id="pricing" className="py-28 px-6" data-testid="pricing-section">
-      <div className="max-w-6xl mx-auto">
+    <section id="program" className="py-28 px-6 bg-[hsl(222,47%,9%)]" data-testid="pricing-section">
+      <div className="max-w-5xl mx-auto">
         <AnimatedSection>
-          <motion.div variants={fadeUp} className="text-center mb-12">
-            <p className="text-xs text-primary font-medium tracking-widest uppercase mb-4">Memberships</p>
+          <motion.div variants={fadeUp} className="text-center mb-14">
+            <p className="text-xs text-primary font-medium tracking-widest uppercase mb-4">The Program</p>
             <h2 className="font-display font-bold text-4xl md:text-5xl text-foreground mb-4">
-              Choose Your Level
+              Institutional Edge Program
             </h2>
-            <p className="text-muted-foreground max-w-lg mx-auto mb-8">
-              Start where you are. Upgrade when you are ready. Every tier is designed to give you exactly what you need at that stage.
+            <p className="text-muted-foreground max-w-2xl mx-auto text-lg">
+              Institutional-style trading education focused on Smart Money Concepts, Volume Profile, liquidity behavior, and disciplined execution.
             </p>
-
-            <div className="inline-flex items-center bg-[hsl(217,32%,14%)] border border-[hsl(217,32%,20%)] rounded-lg p-1">
-              <button
-                onClick={() => setBilling("monthly")}
-                className={`px-5 py-2 rounded text-sm font-medium transition-all ${
-                  billing === "monthly" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
-                }`}
-                data-testid="billing-monthly"
-              >
-                Monthly
-              </button>
-              <button
-                onClick={() => setBilling("lifetime")}
-                className={`px-5 py-2 rounded text-sm font-medium transition-all ${
-                  billing === "lifetime" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
-                }`}
-                data-testid="billing-lifetime"
-              >
-                One-Time
-              </button>
-            </div>
           </motion.div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
-            {tiers.map((tier, i) => (
-              <motion.div
-                key={tier.tier}
-                variants={fadeUp}
-                custom={i}
-                className={`relative rounded-xl border flex flex-col ${
-                  tier.featured
-                    ? "bg-[hsl(43,40%,12%)] border-[hsl(43,74%,40%)] ring-1 ring-[hsl(43,74%,66%,0.3)] scale-[1.02]"
-                    : "bg-[hsl(217,32%,13%)] border-[hsl(217,32%,20%)] hover:border-[hsl(217,32%,30%)]"
-                } transition-all duration-300 overflow-hidden`}
-                data-testid={`tier-card-${i}`}
-              >
-                {tier.featured && (
-                  <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-[hsl(43,74%,66%)] to-transparent" />
-                )}
+          <motion.div variants={fadeUp} className="grid grid-cols-1 lg:grid-cols-5 gap-8 items-start">
+            <div className="lg:col-span-3 space-y-3">
+              <p className="text-sm font-semibold text-foreground mb-5">Everything inside the program:</p>
+              {[
+                "8 structured modules — SMC, Volume Profile, execution & psychology",
+                "Smart Money Concepts: BOS, CHoCH, liquidity sweeps, premium & discount zones",
+                "Volume Profile mastery: POC, HVN/LVN, Value Area, session profiles",
+                "Combined SMC + Volume Profile confluence strategies (your real edge)",
+                "Execution models: entry triggers, confirmation, trade management, scaling",
+                "Risk management framework: position sizing, drawdown rules, R:R",
+                "Live market breakdowns: weekly walkthroughs and recorded examples",
+                "Discord community access and ongoing educational updates",
+              ].map((item, i) => (
+                <div key={i} className="flex items-start gap-3" data-testid={`tier-0-feature-${i}`}>
+                  <CheckCircle className="w-5 h-5 text-primary shrink-0 mt-0.5" strokeWidth={2} />
+                  <p className="text-muted-foreground text-sm leading-relaxed">{item}</p>
+                </div>
+              ))}
 
-                <div className="p-6 flex flex-col flex-1">
-                  <div className="mb-5">
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="text-xs font-medium tracking-widest uppercase" style={{ color: tier.accentColor }}>{tier.badge}</span>
-                      {tier.featured && (
-                        <div className="flex items-center gap-1 bg-[hsl(43,74%,66%,0.15)] border border-[hsl(43,74%,66%,0.3)] rounded-full px-2 py-0.5">
-                          <Star className="w-3 h-3 text-primary fill-primary" />
-                          <span className="text-xs text-primary font-medium">Best Value</span>
-                        </div>
-                      )}
+              <div className="mt-8 pt-6 border-t border-[hsl(217,32%,20%)]">
+                <p className="text-sm text-muted-foreground italic leading-relaxed">
+                  "Learn to understand how liquidity, positioning, and market participation influence price behavior — using institutional-style concepts and structured execution models."
+                </p>
+              </div>
+            </div>
+
+            <div className="lg:col-span-2">
+              <div className="sticky top-24 bg-[hsl(217,32%,13%)] border border-[hsl(43,74%,40%)] rounded-xl overflow-hidden ring-1 ring-[hsl(43,74%,66%,0.2)]">
+                <div className="h-0.5 bg-gradient-to-r from-transparent via-primary to-transparent" />
+                <div className="p-6">
+                  <p className="text-xs text-primary font-medium tracking-widest uppercase mb-4">Enroll Now</p>
+
+                  {hasLifetime && (
+                    <div className="flex items-center bg-[hsl(217,32%,17%)] border border-[hsl(217,32%,24%)] rounded-lg p-1 mb-5">
+                      <button
+                        onClick={() => setBilling("monthly")}
+                        className={`flex-1 py-1.5 rounded text-sm font-medium transition-all ${
+                          billing === "monthly"
+                            ? "bg-primary text-primary-foreground"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                        data-testid="billing-monthly"
+                      >
+                        Monthly
+                      </button>
+                      <button
+                        onClick={() => setBilling("lifetime")}
+                        className={`flex-1 py-1.5 rounded text-sm font-medium transition-all ${
+                          billing === "lifetime"
+                            ? "bg-primary text-primary-foreground"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                        data-testid="billing-lifetime"
+                      >
+                        One-Time
+                      </button>
                     </div>
-                    <h3 className="font-display font-bold text-lg text-foreground leading-tight mb-1">{tier.name}</h3>
-                    <p className="text-xs text-muted-foreground">{tier.tier}</p>
-                  </div>
+                  )}
 
                   <div className="mb-6">
-                    {tier.applicationOnly ? (
-                      <div>
-                        <span className="font-display font-bold text-2xl text-foreground">Application Only</span>
-                        <p className="text-xs text-muted-foreground mt-1">Limited spots available</p>
+                    {productsLoading ? (
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span className="text-sm">Loading…</span>
                       </div>
-                    ) : (
-                      <div>
-                        <div className="flex items-baseline gap-1">
+                    ) : currentPrice ? (
+                      <>
+                        <div className="flex items-baseline gap-1.5">
                           <span className="font-display font-bold text-4xl text-foreground">
-                            {billing === "monthly" ? tier.monthly : (tier.oneTime || tier.monthly)}
+                            {formatPrice(currentPrice.unit_amount)}
                           </span>
                           <span className="text-muted-foreground text-sm">
-                            {billing === "monthly" ? "/mo" : (tier.oneTime ? " one-time" : "/mo")}
+                            {billing === "monthly" ? "/month" : " one-time"}
                           </span>
                         </div>
-                        {billing === "monthly" && tier.oneTime && (
-                          <p className="text-xs text-muted-foreground mt-1">or {tier.oneTime} for lifetime access</p>
+                        {billing === "monthly" && hasLifetime && (
+                          <p className="text-xs text-muted-foreground mt-1">
+                            or {formatPrice(lifetime?.unit_amount ?? null)} for lifetime access
+                          </p>
                         )}
-                        {billing === "monthly" && !tier.oneTime && (
-                          <p className="text-xs text-muted-foreground mt-1">Monthly only</p>
-                        )}
-                      </div>
+                      </>
+                    ) : (
+                      <p className="text-lg font-semibold text-foreground">Contact for pricing</p>
                     )}
                   </div>
 
-                  <div className="space-y-2.5 mb-6 flex-1">
-                    {tier.includes.map((item, j) => (
-                      <div key={j} className="flex items-start gap-2.5" data-testid={`tier-${i}-feature-${j}`}>
-                        <CheckCircle className="w-4 h-4 shrink-0 mt-0.5" style={{ color: tier.accentColor }} strokeWidth={2} />
-                        <span className="text-sm text-muted-foreground">{item}</span>
+                  <button
+                    onClick={() => currentPrice && checkout(currentPrice.id)}
+                    disabled={!currentPrice || checkoutLoading}
+                    className="w-full py-3.5 rounded font-semibold text-sm bg-primary text-primary-foreground hover:bg-primary/90 transition-all disabled:opacity-50"
+                    data-testid="tier-cta-0"
+                  >
+                    {checkoutLoading ? "Redirecting…" : "Join the Program"}
+                  </button>
+
+                  <div className="mt-4 space-y-2">
+                    {[
+                      "Instant access after enrollment",
+                      "Discord community included",
+                      "Cancel anytime (monthly)",
+                    ].map((item, i) => (
+                      <div key={i} className="flex items-center gap-2">
+                        <div className="w-1 h-1 rounded-full bg-primary/60" />
+                        <p className="text-xs text-muted-foreground">{item}</p>
                       </div>
                     ))}
                   </div>
-
-                  <div className="space-y-2">
-                    <button
-                      className={`w-full py-3 rounded font-semibold text-sm transition-all ${
-                        tier.featured
-                          ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                          : "border border-[hsl(217,32%,28%)] text-foreground hover:border-[hsl(217,32%,40%)] hover:bg-[hsl(217,32%,20%)]"
-                      }`}
-                      data-testid={`tier-cta-${i}`}
-                    >
-                      {tier.cta}
-                    </button>
-                    {tier.href && (
-                      <Link
-                        href={tier.href}
-                        className="flex items-center justify-center gap-1.5 w-full py-2 text-xs font-medium transition-colors hover:text-foreground"
-                        style={{ color: tier.accentColor }}
-                        data-testid={`tier-learn-more-${i}`}
-                      >
-                        Learn More
-                        <ArrowRight className="w-3 h-3" />
-                      </Link>
-                    )}
-                  </div>
                 </div>
-              </motion.div>
-            ))}
-          </div>
-
-          <motion.p variants={fadeUp} className="text-center text-xs text-muted-foreground mt-8">
-            Cancel monthly plans at any time. One-time payments include lifetime access.
-          </motion.p>
+              </div>
+            </div>
+          </motion.div>
         </AnimatedSection>
       </div>
     </section>
@@ -802,7 +777,7 @@ function Footer() {
           <div className="flex flex-wrap items-center justify-center gap-6">
             {[
               { label: "Home", href: "#hero" },
-              { label: "Memberships", href: "#pricing" },
+              { label: "Program", href: "#program" },
               { label: "About", href: "#about" },
               { label: "Contact", href: "#contact" },
             ].map((link) => (
@@ -844,7 +819,7 @@ export default function Home() {
       <Hero />
       <WhatYouLearn />
       <WhoItsFor />
-      <Pricing />
+      <ProgramOffer />
       <About />
       <FAQ />
       <Contact />

@@ -54,12 +54,14 @@ function useBillingPortal() {
 }
 
 const courseModules = [
-  { title: "Market Structure Foundations", lessons: 8, available: true },
-  { title: "Liquidity & Imbalance Concepts", lessons: 12, available: true },
-  { title: "Fair Value Gap Models", lessons: 10, available: true },
-  { title: "Trade Execution Frameworks", lessons: 9, available: false },
-  { title: "Advanced Order Flow Analysis", lessons: 14, available: false },
-  { title: "Trader Psychology & Discipline", lessons: 7, available: false },
+  { title: "Market Foundations", lessons: 6, available: true },
+  { title: "Market Structure — SMC Core", lessons: 9, available: true },
+  { title: "Volume Profile", lessons: 8, available: true },
+  { title: "SMC + Volume Profile Combined", lessons: 7, available: false },
+  { title: "Execution Models", lessons: 9, available: false },
+  { title: "Risk Management", lessons: 6, available: false },
+  { title: "Psychology & Discipline", lessons: 7, available: false },
+  { title: "Live Market Breakdowns", lessons: 8, available: false },
 ];
 
 function TierBadge({ name }: { name: string | null }) {
