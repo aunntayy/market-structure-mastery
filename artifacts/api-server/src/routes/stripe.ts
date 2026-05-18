@@ -80,6 +80,20 @@ router.post('/checkout', requireAuth, async (req, res) => {
     const baseUrl = `https://${process.env.REPLIT_DOMAINS?.split(',')[0]}`;
     const isSubscription = price.type === 'recurring';
 
+    // Find or create a Stripe customer for this email so the checkout session is
+    // bound to a specific customer ID — this prevents Stripe Link from overriding
+    // the email with a previously saved browser session from a different account.
+    let customerId: string | undefined;
+    if (email) {
+      const existing = await stripe.customers.list({ email, limit: 1 });
+      if (existing.data.length > 0) {
+        customerId = existing.data[0].id;
+      } else {
+        const created = await stripe.customers.create({ email });
+        customerId = created.id;
+      }
+    }
+
     const sessionParams: any = {
       payment_method_types: ['card'],
       line_items: [{ price: priceId, quantity: 1 }],
@@ -88,13 +102,11 @@ router.post('/checkout', requireAuth, async (req, res) => {
       cancel_url: `${baseUrl}/`,
     };
 
-    if (email) {
+    if (customerId) {
+      sessionParams.customer = customerId;
+    } else if (email) {
+      // Fallback: pre-fill email if customer creation failed
       sessionParams.customer_email = email;
-    }
-
-    // Always create a Stripe customer so email-based lookup works reliably
-    if (!isSubscription) {
-      sessionParams.customer_creation = 'always';
     }
 
     if (auth?.userId) {
