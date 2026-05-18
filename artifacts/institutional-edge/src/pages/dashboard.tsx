@@ -231,7 +231,14 @@ export default function Dashboard() {
             </div>
             <div className="mt-5 pt-4 border-t border-[hsl(217,32%,20%)]">
               <button
-                onClick={() => openUserProfile()}
+                onClick={() => openUserProfile({
+                  appearance: {
+                    elements: {
+                      rootBox: "w-full flex justify-center",
+                      cardBox: "w-[820px] max-w-[95vw] min-h-[560px]",
+                    },
+                  },
+                })}
                 className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
               >
                 <Settings className="w-4 h-4" />
