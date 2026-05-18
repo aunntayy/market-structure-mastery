@@ -131,15 +131,26 @@ router.get('/me/subscription', requireAuth, async (req, res) => {
     const customer = customers.data[0] ?? null;
 
     if (!customer) {
-      // Fallback: search checkout sessions by customer_email (handles purchases where
-      // no Stripe customer record was created, e.g. older one-time payments)
-      const allSessions = await stripe.checkout.sessions.list({ limit: 50 });
-      const matchingSession = allSessions.data.find(
-        (s) => s.status === 'complete' && s.mode === 'payment' && s.customer_email === email
-      ) ?? null;
+      // Fallback: search recent checkout sessions — match by customer_email OR by
+      // clerk_user_id in the payment_intent metadata (handles cross-account purchases)
+      const clerkUserId = req.authUserId as string | undefined;
+      const allSessions = await stripe.checkout.sessions.list({
+        limit: 50,
+        expand: ['data.payment_intent'],
+      });
+
+      const matchingSession = allSessions.data.find((s) => {
+        if (s.status !== 'complete' || s.mode !== 'payment') return false;
+        if (s.customer_email === email) return true;
+        // Check clerk_user_id stamped on payment intent metadata
+        if (clerkUserId) {
+          const pi = s.payment_intent as any;
+          if (pi?.metadata?.clerk_user_id === clerkUserId) return true;
+        }
+        return false;
+      }) ?? null;
 
       if (matchingSession) {
-        // Retrieve with expansion to get price/product details
         const fullSession = await stripe.checkout.sessions.retrieve(matchingSession.id, {
           expand: ['line_items.data.price'],
         });
