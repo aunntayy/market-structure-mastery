@@ -86,7 +86,7 @@ function TierBadge({ name }: { name: string | null }) {
 
 export default function Dashboard() {
   const { user } = useUser();
-  const { signOut } = useClerk();
+  const { signOut, openUserProfile } = useClerk();
   const [signingOut, setSigningOut] = useState(false);
 
   const email = user?.primaryEmailAddress?.emailAddress;
@@ -230,7 +230,10 @@ export default function Dashboard() {
               </div>
             </div>
             <div className="mt-5 pt-4 border-t border-[hsl(217,32%,20%)]">
-              <button className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
+              <button
+                onClick={() => openUserProfile()}
+                className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+              >
                 <Settings className="w-4 h-4" />
                 Account Settings
               </button>
