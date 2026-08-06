@@ -29,8 +29,8 @@ export default function AdminApprovals() {
       if (!res.ok) throw new Error("Unable to load applications");
       const data = await res.json();
       setApplications(data.applications ?? []);
-    } catch (err: any) {
-      console.error(err);
+    } catch {
+      setApplications([]);
     } finally {
       setLoading(false);
     }
@@ -49,8 +49,8 @@ export default function AdminApprovals() {
       });
       if (!res.ok) throw new Error("Unable to approve application");
       await loadApplications();
-    } catch (err: any) {
-      console.error(err);
+    } catch {
+      // Keep the UI responsive even if approval fails.
     } finally {
       setBusyEmail(null);
     }
