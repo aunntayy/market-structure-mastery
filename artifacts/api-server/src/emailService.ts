@@ -17,6 +17,148 @@ function formatAmount(amount: number, currency: string): string {
   }).format(amount / 100);
 }
 
+function getAppBaseUrl(): string {
+  return process.env.BASE_URL || process.env.PUBLIC_APP_URL || 'https://institutionaledgetrading.com';
+}
+
+export async function sendApplicationUnderReviewEmail(params: { toEmail: string; customerName?: string; }): Promise<void> {
+  const { toEmail, customerName } = params;
+  const displayName = customerName || 'Trader';
+  const baseUrl = getAppBaseUrl();
+
+  try {
+    const { client, fromEmail } = await getUncachableResendClient();
+
+    await client.emails.send({
+      from: `Institutional Edge Trading <${fromEmail}>`,
+      to: toEmail,
+      subject: 'Your application is under review',
+      html: `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Your application is under review</title>
+</head>
+<body style="margin:0;padding:0;background:#0f1729;font-family:'Inter',Arial,sans-serif;color:#e2e8f0;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#0f1729;padding:40px 0;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" style="background:#1a2540;border-radius:12px;overflow:hidden;border:1px solid #1e3058;">
+          <tr>
+            <td style="background:linear-gradient(135deg,#1a2540 0%,#0f1729 100%);padding:32px 40px;border-bottom:1px solid #1e3058;">
+              <span style="font-size:15px;font-weight:700;color:#e2e8f0;">Institutional<span style="color:#c9a227;">Edge</span> Trading</span>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:40px 40px 32px;">
+              <h1 style="margin:0 0 8px;font-size:26px;font-weight:700;color:#f8fafc;">Thanks for applying, ${displayName}</h1>
+              <p style="margin:0 0 16px;font-size:15px;color:#94a3b8;line-height:1.6;">
+                We’ve received your application and it is now under review. We’ll reach out with the next step as soon as we’ve completed the review.
+              </p>
+              <table cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="background:#c9a227;border-radius:6px;">
+                    <a href="${baseUrl}" style="display:inline-block;padding:12px 28px;font-size:14px;font-weight:600;color:#0f1729;text-decoration:none;">
+                      Visit the site
+                    </a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px 40px;background:#0f1729;">
+              <p style="margin:0;font-size:11px;color:#334155;">
+                Educational purposes only. Not financial advice. Trading involves significant risk of loss.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+      `.trim(),
+    });
+
+    logger.info({ toEmail }, 'Application under-review email sent');
+  } catch (err: any) {
+    logger.error({ err, toEmail }, 'Failed to send under-review email');
+  }
+}
+
+export async function sendApplicationApprovedEmail(params: { toEmail: string; customerName?: string; }): Promise<void> {
+  const { toEmail, customerName } = params;
+  const displayName = customerName || 'Trader';
+  const plansUrl = `${getAppBaseUrl()}/plans`;
+
+  try {
+    const { client, fromEmail } = await getUncachableResendClient();
+
+    await client.emails.send({
+      from: `Institutional Edge Trading <${fromEmail}>`,
+      to: toEmail,
+      subject: 'Your application has been approved',
+      html: `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Your application has been approved</title>
+</head>
+<body style="margin:0;padding:0;background:#0f1729;font-family:'Inter',Arial,sans-serif;color:#e2e8f0;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#0f1729;padding:40px 0;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" style="background:#1a2540;border-radius:12px;overflow:hidden;border:1px solid #1e3058;">
+          <tr>
+            <td style="background:linear-gradient(135deg,#1a2540 0%,#0f1729 100%);padding:32px 40px;border-bottom:1px solid #1e3058;">
+              <span style="font-size:15px;font-weight:700;color:#e2e8f0;">Institutional<span style="color:#c9a227;">Edge</span> Trading</span>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:40px 40px 32px;">
+              <h1 style="margin:0 0 8px;font-size:26px;font-weight:700;color:#f8fafc;">Congratulations, ${displayName}!</h1>
+              <p style="margin:0 0 18px;font-size:15px;color:#94a3b8;line-height:1.6;">
+                Your application has been approved. You can now review the available program tiers and proceed to checkout when you are ready.
+              </p>
+              <table cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="background:#c9a227;border-radius:6px;">
+                    <a href="${plansUrl}" style="display:inline-block;padding:12px 28px;font-size:14px;font-weight:600;color:#0f1729;text-decoration:none;">
+                      View Your Options
+                    </a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px 40px;background:#0f1729;">
+              <p style="margin:0;font-size:11px;color:#334155;">
+                Educational purposes only. Not financial advice. Trading involves significant risk of loss.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+      `.trim(),
+    });
+
+    logger.info({ toEmail }, 'Application approval email sent');
+  } catch (err: any) {
+    logger.error({ err, toEmail }, 'Failed to send approval email');
+  }
+}
+
 export async function sendPurchaseConfirmation(params: PurchaseConfirmationParams): Promise<void> {
   const { toEmail, customerName, planName, planType, amount, currency } = params;
   const displayName = customerName || 'Trader';

@@ -1,0 +1,26 @@
+{
+  "fresh-submit@example.com": {
+    "name": "Fresh Submit",
+    "email": "fresh-submit@example.com",
+    "tradingExperience": "1 year",
+    "goals": "Scale",
+    "challenges": "Discipline",
+    "whyJoin": "Education",
+    "status": "approved",
+    "submittedAt": "2026-08-06T02:00:38.615Z",
+    "approvedAt": "2026-08-06T02:01:28.668Z",
+    "approvedBy": "admin"
+  },
+  "test@gmail.com": {
+    "name": "Anh",
+    "email": "test@gmail.com",
+    "tradingExperience": "13",
+    "goals": "a",
+    "challenges": "a",
+    "whyJoin": "as",
+    "status": "approved",
+    "submittedAt": "2026-08-06T02:04:33.322Z",
+    "approvedAt": "2026-08-06T02:05:02.052Z",
+    "approvedBy": "admin"
+  }
+}

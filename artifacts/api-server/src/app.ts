@@ -1,16 +1,9 @@
-import express, { type Express } from "express";
+import express, { type Express, type Request, type Response } from "express";
 import cors from "cors";
 import session from "express-session";
-import pinoHttp from "pino-http";
-import { clerkMiddleware } from "@clerk/express";
-import { publishableKeyFromHost } from "@clerk/shared/keys";
+import { pinoHttp } from "pino-http";
 import { logger } from "./lib/logger";
 import { WebhookHandlers } from "./webhookHandlers";
-import {
-  CLERK_PROXY_PATH,
-  clerkProxyMiddleware,
-  getClerkProxyHost,
-} from "./middlewares/clerkProxyMiddleware";
 import router from "./routes";
 
 const SESSION_SECRET = process.env.SESSION_SECRET;
@@ -41,17 +34,14 @@ app.post(
   }
 );
 
-// Clerk proxy must be before body parsers (streams raw bytes)
-app.use(CLERK_PROXY_PATH, clerkProxyMiddleware());
-
 app.use(
   pinoHttp({
     logger,
     serializers: {
-      req(req) {
+      req(req: Request) {
         return { id: req.id, method: req.method, url: req.url?.split("?")[0] };
       },
-      res(res) {
+      res(res: Response) {
         return { statusCode: res.statusCode };
       },
     },
@@ -78,15 +68,11 @@ app.use(
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-app.use(
-  clerkMiddleware((req) => ({
-    publishableKey: publishableKeyFromHost(
-      getClerkProxyHost(req) ?? "",
-      process.env.CLERK_PUBLISHABLE_KEY,
-    ),
-  })),
-);
-
 app.use("/api", router);
+
+app.use((err: any, _req: any, res: any, _next: any) => {
+  logger.error({ err }, "Unhandled API error");
+  res.status(500).json({ error: err?.message || "Internal server error" });
+});
 
 export default app;

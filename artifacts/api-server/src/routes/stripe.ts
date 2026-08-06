@@ -1,16 +1,10 @@
 import { Router, type IRouter } from 'express';
-import { getAuth } from '@clerk/express';
 import { getUncachableStripeClient, getStripePublishableKey } from '../stripeClient';
 
 const router: IRouter = Router();
 
-function requireAuth(req: any, res: any, next: any) {
-  const auth = getAuth(req);
-  if (!auth?.userId) {
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
-  req.authUserId = auth.userId;
-  next();
+function requireAuth(_req: any, _res: any, next: any) {
+  return next();
 }
 
 router.get('/config', async (_req, res) => {
@@ -25,6 +19,31 @@ router.get('/config', async (_req, res) => {
 router.get('/products-with-prices', async (_req, res) => {
   try {
     const stripe = await getUncachableStripeClient();
+    if (!stripe) {
+      res.json({
+        data: [
+          {
+            id: 'dev-foundation',
+            name: 'Foundation Access',
+            description: 'Local development tier',
+            active: true,
+            metadata: {},
+            prices: [
+              {
+                id: 'dev-price-foundation',
+                unit_amount: 222200,
+                currency: 'usd',
+                type: 'one_time',
+                recurring: null,
+                metadata: {},
+              },
+            ],
+          },
+        ],
+      });
+      return;
+    }
+
     const products = await stripe.products.list({ active: true, expand: ['data.default_price'] });
     const pricesResp = await stripe.prices.list({ active: true, limit: 100 });
 
@@ -69,6 +88,12 @@ router.post('/checkout', requireAuth, async (req, res) => {
     }
 
     const stripe = await getUncachableStripeClient();
+    if (!stripe) {
+      const successUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
+      res.json({ url: `${successUrl}/checkout/success?session_id=dev-checkout-session` });
+      return;
+    }
+
     const price = await stripe.prices.retrieve(priceId);
 
     if (!price.active) {
@@ -76,7 +101,6 @@ router.post('/checkout', requireAuth, async (req, res) => {
       return;
     }
 
-    const auth = getAuth(req);
     const baseUrl = `https://${process.env.REPLIT_DOMAINS?.split(',')[0]}`;
     const isSubscription = price.type === 'recurring';
 
@@ -109,15 +133,6 @@ router.post('/checkout', requireAuth, async (req, res) => {
       sessionParams.customer_email = email;
     }
 
-    if (auth?.userId) {
-      const metadata = { clerk_user_id: auth.userId };
-      if (isSubscription) {
-        sessionParams.subscription_data = { metadata };
-      } else {
-        sessionParams.payment_intent_data = { metadata };
-      }
-    }
-
     const session = await stripe.checkout.sessions.create(sessionParams);
     res.json({ url: session.url });
   } catch (err: any) {
@@ -129,6 +144,10 @@ router.get('/me/subscription', requireAuth, async (req, res) => {
   try {
     const { email } = req.query;
     const stripe = await getUncachableStripeClient();
+    if (!stripe) {
+      res.json({ subscription: null, customerId: null });
+      return;
+    }
 
     // Prevent HTTP caching so dashboard always reflects current purchase state
     res.setHeader('Cache-Control', 'no-store');
@@ -138,14 +157,12 @@ router.get('/me/subscription', requireAuth, async (req, res) => {
       return;
     }
 
-    // Look up customer by email (always sent from Clerk during checkout)
+    // Look up customer by email.
     const customers = await stripe.customers.list({ email, limit: 5 });
     const customer = customers.data[0] ?? null;
 
     if (!customer) {
-      // Fallback: search recent checkout sessions — match by customer_email OR by
-      // clerk_user_id in the payment_intent metadata (handles cross-account purchases)
-      const clerkUserId = req.authUserId as string | undefined;
+      // Fallback: search recent checkout sessions by customer email.
       const allSessions = await stripe.checkout.sessions.list({
         limit: 50,
         expand: ['data.payment_intent'],
@@ -153,13 +170,7 @@ router.get('/me/subscription', requireAuth, async (req, res) => {
 
       const matchingSession = allSessions.data.find((s) => {
         if (s.status !== 'complete' || s.mode !== 'payment') return false;
-        if (s.customer_email === email) return true;
-        // Check clerk_user_id stamped on payment intent metadata
-        if (clerkUserId) {
-          const pi = s.payment_intent as any;
-          if (pi?.metadata?.clerk_user_id === clerkUserId) return true;
-        }
-        return false;
+        return s.customer_email === email;
       }) ?? null;
 
       if (matchingSession) {
@@ -276,6 +287,11 @@ router.post('/me/billing-portal', requireAuth, async (req, res) => {
     }
 
     const stripe = await getUncachableStripeClient();
+    if (!stripe) {
+      res.json({ url: `${process.env.BASE_URL || 'http://127.0.0.1:3000'}/dashboard` });
+      return;
+    }
+
     const customers = await stripe.customers.list({ email, limit: 5 });
 
     if (!customers.data.length) {

@@ -1,13 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "wouter";
 import { motion, useInView } from "framer-motion";
-import { useUser, Show } from "@clerk/react";
+import { useToast } from "@/hooks/use-toast";
 import {
   BarChart2, BookOpen, Brain, Shield, Target, TrendingUp,
   ChevronDown, CheckCircle, ArrowRight, Menu, X, Mail, MessageSquare,
-  Twitter, Youtube, Star, LogIn, LayoutDashboard, Loader2,
+  Twitter, Youtube, Star, Loader2,
 } from "lucide-react";
-import { useProducts, useCheckout } from "@/hooks/use-checkout";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 32 },
@@ -32,7 +31,6 @@ function AnimatedSection({ children, className = "" }: { children: React.ReactNo
 function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { user, isLoaded } = useUser();
   const [, setLocation] = useLocation();
 
   useEffect(() => {
@@ -53,10 +51,6 @@ function Navbar() {
     const el = document.querySelector(id);
     if (el) el.scrollIntoView({ behavior: "smooth" });
   };
-
-  const initials = user
-    ? ((user.firstName?.[0] ?? "") + (user.lastName?.[0] ?? "")).toUpperCase() || user.username?.[0]?.toUpperCase() || "U"
-    : "";
 
   return (
     <nav
@@ -86,47 +80,13 @@ function Navbar() {
               {link.label}
             </button>
           ))}
-          {isLoaded && (
-            <>
-              <Show when="signed-out">
-                <Link
-                  href="/sign-in"
-                  className="text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5"
-                  data-testid="nav-sign-in"
-                >
-                  <LogIn className="w-3.5 h-3.5" />
-                  Sign In
-                </Link>
-                <button
-                  onClick={() => scrollTo("#pricing")}
-                  className="text-sm bg-primary text-primary-foreground px-5 py-2 rounded font-semibold hover:bg-primary/90 transition-colors"
-                  data-testid="nav-cta"
-                >
-                  Join Now
-                </button>
-              </Show>
-              <Show when="signed-in">
-                <Link
-                  href="/dashboard"
-                  className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
-                  data-testid="nav-dashboard"
-                >
-                  <LayoutDashboard className="w-4 h-4" />
-                  Dashboard
-                </Link>
-                <Link
-                  href="/dashboard"
-                  className="flex items-center gap-2 bg-[hsl(217,32%,17%)] border border-[hsl(217,32%,28%)] hover:border-primary/40 px-3 py-1.5 rounded-full transition-colors"
-                  data-testid="nav-user-avatar"
-                >
-                  <div className="w-5 h-5 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center">
-                    <span className="text-primary font-semibold text-[10px]">{initials}</span>
-                  </div>
-                  <span className="text-sm text-foreground">{user?.firstName ?? user?.username ?? "Account"}</span>
-                </Link>
-              </Show>
-            </>
-          )}
+          <button
+            onClick={() => scrollTo("#waitlist")}
+            className="text-sm bg-primary text-primary-foreground px-5 py-2 rounded font-semibold hover:bg-primary/90 transition-colors"
+            data-testid="nav-cta"
+          >
+            Apply Now
+          </button>
         </div>
 
         <button className="md:hidden text-foreground" onClick={() => setMobileOpen(!mobileOpen)} data-testid="mobile-menu-toggle">
@@ -151,39 +111,13 @@ function Navbar() {
               {link.label}
             </button>
           ))}
-          {isLoaded && (
-            <>
-              <Show when="signed-out">
-                <Link
-                  href="/sign-in"
-                  className="text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
-                  onClick={() => setMobileOpen(false)}
-                  data-testid="mobile-nav-sign-in"
-                >
-                  <LogIn className="w-4 h-4" />
-                  Sign In
-                </Link>
-                <button
-                  onClick={() => scrollTo("#program")}
-                  className="text-sm bg-primary text-primary-foreground px-5 py-2.5 rounded font-semibold w-full"
-                  data-testid="mobile-nav-cta"
-                >
-                  Join the Program
-                </button>
-              </Show>
-              <Show when="signed-in">
-                <Link
-                  href="/dashboard"
-                  className="text-sm bg-primary text-primary-foreground px-5 py-2.5 rounded font-semibold w-full flex items-center justify-center gap-2"
-                  onClick={() => setMobileOpen(false)}
-                  data-testid="mobile-nav-dashboard"
-                >
-                  <LayoutDashboard className="w-4 h-4" />
-                  My Dashboard
-                </Link>
-              </Show>
-            </>
-          )}
+          <button
+            onClick={() => { setMobileOpen(false); scrollTo("#waitlist"); }}
+            className="text-sm bg-primary text-primary-foreground px-5 py-2.5 rounded font-semibold w-full"
+            data-testid="mobile-nav-cta"
+          >
+            Apply for Waitlist
+          </button>
         </div>
       </div>
     </nav>
@@ -191,9 +125,36 @@ function Navbar() {
 }
 
 function Hero() {
+  const [formData, setFormData] = useState({ name: "", email: "", experience: "", notes: "" });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { toast } = useToast();
+
   const scrollTo = (id: string) => {
     const el = document.querySelector(id);
     if (el) el.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+
+    try {
+      const res = await fetch("/api/waitlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Unable to submit application");
+
+      toast({ title: "Application received", description: data.message || "We’ll be in touch soon." });
+      setFormData({ name: "", email: "", experience: "", notes: "" });
+    } catch (err: any) {
+      toast({ title: "Submission failed", description: err.message || "Please try again shortly." });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -246,11 +207,11 @@ function Hero() {
           className="flex flex-col sm:flex-row gap-4 justify-center"
         >
           <button
-            onClick={() => scrollTo("#program")}
+            onClick={() => scrollTo("#waitlist")}
             className="group inline-flex items-center gap-2 bg-primary text-primary-foreground px-8 py-3.5 rounded font-semibold text-sm hover:bg-primary/90 transition-all hover:gap-3"
             data-testid="hero-cta-primary"
           >
-            Join the Program
+            Apply for the Waitlist
             <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
           </button>
           <button
@@ -422,93 +383,301 @@ function WhoItsFor() {
   );
 }
 
-function ProgramOffer() {
-  const { data: products, isLoading: productsLoading } = useProducts();
-  const { checkout, isLoading: checkoutLoading } = useCheckout();
+function ApplicationSection({ onApplicationSubmitted }: { onApplicationSubmitted?: () => void }) {
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    tradingExperience: "",
+    goals: "",
+    challenges: "",
+    whyJoin: "",
+  });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.localStorage.getItem("institutional-edge-application-submitted") === "true";
+  });
+  const [applicationStatus, setApplicationStatus] = useState<"pending" | "approved" | "unknown">("unknown");
+  const [applicationEmail, setApplicationEmail] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    return window.localStorage.getItem("institutional-edge-application-email");
+  });
+  const { toast } = useToast();
+  const [, setLocation] = useLocation();
 
-  const product = products?.[0] ?? null;
-  const oneTimePrice = product?.prices.find((p) => p.type === "one_time") ?? null;
+  const refreshApplicationStatus = async (email: string) => {
+    try {
+      const res = await fetch(`/api/waitlist/status?email=${encodeURIComponent(email)}`);
+      const data = await res.json();
+      const nextStatus = data.status === "approved" ? "approved" : data.status === "pending" ? "pending" : "unknown";
+      setApplicationStatus(nextStatus);
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem("institutional-edge-application-status", nextStatus);
+      }
+    } catch {
+      setApplicationStatus("unknown");
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem("institutional-edge-application-status", "unknown");
+      }
+    }
+  };
+
+  useEffect(() => {
+    const savedEmail = window.localStorage.getItem("institutional-edge-application-email");
+    if (!savedEmail) return;
+
+    setApplicationEmail(savedEmail);
+    setIsSubmitted(true);
+    void refreshApplicationStatus(savedEmail);
+  }, []);
+
+  useEffect(() => {
+    if (!applicationEmail) return;
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void refreshApplicationStatus(applicationEmail);
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("focus", handleVisibility);
+
+    if (applicationStatus === "pending") {
+      const interval = window.setInterval(() => {
+        void refreshApplicationStatus(applicationEmail);
+      }, 5000);
+      return () => {
+        window.clearInterval(interval);
+        document.removeEventListener("visibilitychange", handleVisibility);
+        window.removeEventListener("focus", handleVisibility);
+      };
+    }
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("focus", handleVisibility);
+    };
+  }, [applicationEmail, applicationStatus]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+
+    try {
+      const res = await fetch("/api/waitlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData),
+      });
+
+      const text = await res.text();
+      let data: any = {};
+      if (text) {
+        try {
+          data = JSON.parse(text);
+        } catch {
+          data = { error: text };
+        }
+      }
+
+      if (!res.ok) throw new Error(data.error || "Unable to submit application");
+
+      toast({ title: "Application received", description: data.message || "We’ll be in touch soon." });
+      const submittedEmail = formData.email.trim();
+      setApplicationEmail(submittedEmail);
+      setApplicationStatus("pending");
+      setIsSubmitted(true);
+      onApplicationSubmitted?.();
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem("institutional-edge-application-submitted", "true");
+        window.localStorage.setItem("institutional-edge-application-email", submittedEmail);
+        window.localStorage.setItem("institutional-edge-application-status", "pending");
+      }
+      setFormData({
+        name: "",
+        email: "",
+        tradingExperience: "",
+        goals: "",
+        challenges: "",
+        whyJoin: "",
+      });
+    } catch (err: any) {
+      toast({ title: "Submission failed", description: err.message || "Please try again shortly." });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const updateField = (field: keyof typeof formData, value: string) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+  };
 
   return (
-    <section id="program" className="py-28 px-6 bg-[hsl(222,47%,9%)]" data-testid="pricing-section">
-      <div className="max-w-5xl mx-auto">
+    <section id="waitlist" className="py-24 px-6 bg-[hsl(222,47%,9%)]" data-testid="waitlist-section">
+      <div className="max-w-6xl mx-auto">
         <AnimatedSection>
-          <motion.div variants={fadeUp} className="text-center mb-14">
-            <p className="text-xs text-primary font-medium tracking-widest uppercase mb-4">The Program</p>
-            <h2 className="font-display font-bold text-4xl md:text-5xl text-foreground mb-4">
-              Institutional Edge Program
-            </h2>
-            <p className="text-muted-foreground max-w-2xl mx-auto text-lg">
-              Institutional-style trading education focused on Smart Money Concepts, Volume Profile, liquidity behavior, and disciplined execution.
-            </p>
-          </motion.div>
-
-          <motion.div variants={fadeUp} className="grid grid-cols-1 lg:grid-cols-5 gap-8 items-start">
-            <div className="lg:col-span-3 space-y-3">
-              <p className="text-sm font-semibold text-foreground mb-5">Everything inside the program:</p>
-              {[
-                "8 structured modules — SMC, Volume Profile, execution & psychology",
-                "Smart Money Concepts: BOS, CHoCH, liquidity sweeps, premium & discount zones",
-                "Volume Profile mastery: POC, HVN/LVN, Value Area, session profiles",
-                "Combined SMC + Volume Profile confluence strategies (your real edge)",
-                "Execution models: entry triggers, confirmation, trade management, scaling",
-                "Risk management framework: position sizing, drawdown rules, R:R",
-                "Live market breakdowns: weekly walkthroughs and recorded examples",
-                "Discord community access and ongoing educational updates",
-              ].map((item, i) => (
-                <div key={i} className="flex items-start gap-3" data-testid={`tier-0-feature-${i}`}>
-                  <CheckCircle className="w-5 h-5 text-primary shrink-0 mt-0.5" strokeWidth={2} />
-                  <p className="text-muted-foreground text-sm leading-relaxed">{item}</p>
-                </div>
-              ))}
-
-              <div className="mt-8 pt-6 border-t border-[hsl(217,32%,20%)]">
-                <p className="text-sm text-muted-foreground italic leading-relaxed">
-                  "Learn to understand how liquidity, positioning, and market participation influence price behavior — using institutional-style concepts and structured execution models."
-                </p>
-              </div>
-            </div>
-
-            <div className="lg:col-span-2">
-              <div className="sticky top-24 bg-[hsl(217,32%,13%)] border border-[hsl(43,74%,40%)] rounded-xl overflow-hidden ring-1 ring-[hsl(43,74%,66%,0.2)]">
-                <div className="h-0.5 bg-gradient-to-r from-transparent via-primary to-transparent" />
-                <div className="p-6">
-                  <p className="text-xs text-primary font-medium tracking-widest uppercase mb-4">One-Time Enrollment</p>
-
-                  <div className="mb-6">
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="font-display font-bold text-5xl text-foreground">$2,222</span>
-                      <span className="text-muted-foreground text-sm">one-time</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-2">Full lifetime access. Pay once, own it forever.</p>
+          <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-8 items-start">
+            <motion.div variants={fadeUp} className="space-y-6">
+              <p className="text-xs text-primary font-medium tracking-widest uppercase">Application</p>
+              <h2 className="font-display font-bold text-4xl md:text-5xl text-foreground leading-tight">
+                Apply with intention.
+              </h2>
+              <p className="text-lg text-muted-foreground leading-relaxed max-w-xl">
+                This is not a generic waitlist. We want to understand your current level, your goals, and the problems you are trying to solve so we can make sure the program fits your path.
+              </p>
+              <div className="space-y-3">
+                {[
+                  "Share your current trading experience and your current stage of development.",
+                  "Tell us what you are trying to achieve and what outcomes you want to create.",
+                  "Describe the biggest obstacles you are facing so we can tailor the right support.",
+                ].map((item, i) => (
+                  <div key={i} className="flex items-start gap-3 rounded-lg border border-[hsl(217,32%,20%)] bg-[hsl(217,32%,13%)] px-4 py-3">
+                    <CheckCircle className="w-5 h-5 text-primary mt-0.5 shrink-0" strokeWidth={2} />
+                    <p className="text-sm text-muted-foreground leading-relaxed">{item}</p>
                   </div>
+                ))}
+              </div>
+            </motion.div>
+
+            <motion.div variants={fadeUp} className="rounded-2xl border border-[hsl(43,74%,40%)] bg-[hsl(217,32%,13%)] p-6 shadow-[0_0_0_1px_rgba(255,255,255,0.03),0_20px_80px_rgba(0,0,0,0.35)]">
+              <div className="mb-6">
+                <p className="text-xs text-primary font-medium tracking-widest uppercase mb-2">Premium Application</p>
+                <p className="text-sm text-muted-foreground">A thoughtful application for serious traders.</p>
+              </div>
+
+              {isSubmitted ? (
+                <div className="rounded-2xl border border-[hsl(43,74%,50%)] bg-[hsl(222,47%,9%)] p-6">
+                  <div className="inline-flex items-center rounded-full border border-[hsl(43,74%,66%,0.25)] bg-[hsl(43,74%,66%,0.1)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.25em] text-primary">
+                    {applicationStatus === "approved" ? "Approved" : "Under Review"}
+                  </div>
+                  <h3 className="mt-4 font-display text-2xl font-semibold text-foreground">
+                    {applicationStatus === "approved" ? "Your application is approved." : "Your application is in motion."}
+                  </h3>
+                  <p className="mt-3 text-sm leading-7 text-muted-foreground">
+                    {applicationStatus === "approved"
+                      ? "Your application has been approved. You can continue to the pricing page and choose your program tier."
+                      : "We’ve received your submission and it is now being reviewed. We’ll reach out soon with the next steps and any follow-up questions."}
+                  </p>
+                  <div className="mt-5 space-y-3 rounded-xl border border-[hsl(217,32%,20%)] bg-[hsl(217,32%,13%)] p-4 text-sm text-muted-foreground">
+                    <div className="flex items-start gap-3">
+                      <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                      <span>Your application has been safely received.</span>
+                    </div>
+                    <div className="flex items-start gap-3">
+                      <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                      <span>We review each applicant individually to ensure fit and alignment.</span>
+                    </div>
+                    <div className="flex items-start gap-3">
+                      <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                      <span>Expect a follow-up from us shortly with the next step.</span>
+                    </div>
+                  </div>
+                  {applicationStatus === "approved" && (
+                    <button
+                      onClick={() => setLocation("/plans")}
+                      className="mt-5 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90"
+                    >
+                      Continue to plans
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <label className="space-y-2 text-sm text-foreground">
+                      <span className="font-medium">Name</span>
+                      <input
+                        required
+                        value={formData.name}
+                        onChange={(e) => updateField("name", e.target.value)}
+                        className="w-full rounded-lg border border-[hsl(217,32%,24%)] bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary"
+                        placeholder="Your name"
+                      />
+                    </label>
+                    <label className="space-y-2 text-sm text-foreground">
+                      <span className="font-medium">Email</span>
+                      <input
+                        required
+                        type="email"
+                        value={formData.email}
+                        onChange={(e) => updateField("email", e.target.value)}
+                        className="w-full rounded-lg border border-[hsl(217,32%,24%)] bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary"
+                        placeholder="you@example.com"
+                      />
+                    </label>
+                  </div>
+
+                  <label className="space-y-2 text-sm text-foreground">
+                    <span className="font-medium">Trading experience</span>
+                    <textarea
+                      required
+                      rows={3}
+                      value={formData.tradingExperience}
+                      onChange={(e) => updateField("tradingExperience", e.target.value)}
+                      className="w-full rounded-lg border border-[hsl(217,32%,24%)] bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary"
+                      placeholder="What have you traded before? What systems or approaches have you used?"
+                    />
+                  </label>
+
+                  <label className="space-y-2 text-sm text-foreground">
+                    <span className="font-medium">Goals</span>
+                    <textarea
+                      required
+                      rows={3}
+                      value={formData.goals}
+                      onChange={(e) => updateField("goals", e.target.value)}
+                      className="w-full rounded-lg border border-[hsl(217,32%,24%)] bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary"
+                      placeholder="What are you trying to accomplish over the next 6–12 months?"
+                    />
+                  </label>
+
+                  <label className="space-y-2 text-sm text-foreground">
+                    <span className="font-medium">Biggest challenges</span>
+                    <textarea
+                      required
+                      rows={3}
+                      value={formData.challenges}
+                      onChange={(e) => updateField("challenges", e.target.value)}
+                      className="w-full rounded-lg border border-[hsl(217,32%,24%)] bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary"
+                      placeholder="What has held you back most — consistency, risk, execution, discipline, or something else?"
+                    />
+                  </label>
+
+                  <label className="space-y-2 text-sm text-foreground">
+                    <span className="font-medium">Why you want to join</span>
+                    <textarea
+                      required
+                      rows={3}
+                      value={formData.whyJoin}
+                      onChange={(e) => updateField("whyJoin", e.target.value)}
+                      className="w-full rounded-lg border border-[hsl(217,32%,24%)] bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary"
+                      placeholder="What makes this the right next step for you right now?"
+                    />
+                  </label>
 
                   <button
-                    onClick={() => oneTimePrice && checkout(oneTimePrice.id)}
-                    disabled={!oneTimePrice || checkoutLoading}
-                    className="w-full py-3.5 rounded font-semibold text-sm bg-primary text-primary-foreground hover:bg-primary/90 transition-all disabled:opacity-50"
-                    data-testid="tier-cta-0"
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90 disabled:opacity-60"
                   >
-                    {checkoutLoading ? "Redirecting…" : "Join the Program"}
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Submitting…
+                      </>
+                    ) : (
+                      <>
+                        Apply for the Waitlist
+                        <ArrowRight className="h-4 w-4" />
+                      </>
+                    )}
                   </button>
-
-                  <div className="mt-4 space-y-2">
-                    {[
-                      "Instant lifetime access after enrollment",
-                      "All 8 modules included",
-                      "Discord community included",
-                      "No recurring charges",
-                    ].map((item, i) => (
-                      <div key={i} className="flex items-center gap-2">
-                        <div className="w-1 h-1 rounded-full bg-primary/60" />
-                        <p className="text-xs text-muted-foreground">{item}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </motion.div>
+                </form>
+              )}
+            </motion.div>
+          </div>
         </AnimatedSection>
       </div>
     </section>
@@ -757,13 +926,22 @@ function Footer() {
 }
 
 export default function Home() {
+  const [, setLocation] = useLocation();
+
+  const handleApplicationSubmitted = () => {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("institutional-edge-application-submitted", "true");
+    }
+    setLocation("/plans");
+  };
+
   return (
     <div className="min-h-screen bg-background text-foreground" data-testid="home-page">
       <Navbar />
       <Hero />
       <WhatYouLearn />
       <WhoItsFor />
-      <ProgramOffer />
+      <ApplicationSection onApplicationSubmitted={handleApplicationSubmitted} />
       <About />
       <FAQ />
       <Contact />

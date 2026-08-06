@@ -43,14 +43,38 @@ async function getCredentials() {
   };
 }
 
-export async function getUncachableStripeClient(): Promise<Stripe> {
-  const { secretKey } = await getCredentials();
-  return new Stripe(secretKey, { apiVersion: '2025-08-27.basil' as any });
+export async function getUncachableStripeClient(): Promise<Stripe | null> {
+  const envSecretKey = process.env.STRIPE_SECRET_KEY;
+  if (envSecretKey) {
+    return new Stripe(envSecretKey, { apiVersion: '2025-08-27.basil' as any });
+  }
+
+  try {
+    const { secretKey } = await getCredentials();
+    return new Stripe(secretKey, { apiVersion: '2025-08-27.basil' as any });
+  } catch (err) {
+    if (process.env.NODE_ENV !== 'production') {
+      return null;
+    }
+    throw err;
+  }
 }
 
 export async function getStripePublishableKey(): Promise<string> {
-  const { publishableKey } = await getCredentials();
-  return publishableKey;
+  const envPublishableKey = process.env.STRIPE_PUBLISHABLE_KEY;
+  if (envPublishableKey) {
+    return envPublishableKey;
+  }
+
+  try {
+    const { publishableKey } = await getCredentials();
+    return publishableKey;
+  } catch (err) {
+    if (process.env.NODE_ENV !== 'production') {
+      return 'pk_test_dev';
+    }
+    throw err;
+  }
 }
 
 export async function getStripeSecretKey(): Promise<string> {

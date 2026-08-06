@@ -26,12 +26,53 @@ if (!basePath) {
   );
 }
 
+function spaFallbackPlugin() {
+  return {
+    name: "spa-fallback",
+    configureServer(server: any) {
+      server.middlewares.use((req: any, _res: any, next: any) => {
+        const url = req.url ?? "/";
+        const isApiRequest = url.startsWith("/api");
+        const isAssetRequest =
+          url.startsWith("/@") ||
+          url.startsWith("/src") ||
+          url.startsWith("/node_modules") ||
+          url.includes(".");
+
+        if (!isApiRequest && !isAssetRequest && url !== "/") {
+          req.url = "/";
+        }
+
+        next();
+      });
+    },
+    configurePreviewServer(server: any) {
+      server.middlewares.use((req: any, _res: any, next: any) => {
+        const url = req.url ?? "/";
+        const isApiRequest = url.startsWith("/api");
+        const isAssetRequest =
+          url.startsWith("/@") ||
+          url.startsWith("/src") ||
+          url.startsWith("/node_modules") ||
+          url.includes(".");
+
+        if (!isApiRequest && !isAssetRequest && url !== "/") {
+          req.url = "/";
+        }
+
+        next();
+      });
+    },
+  };
+}
+
 export default defineConfig({
   base: basePath,
   plugins: [
     react(),
     tailwindcss({ optimize: false }),
     runtimeErrorOverlay(),
+    spaFallbackPlugin(),
     ...(process.env.NODE_ENV !== "production" &&
     process.env.REPL_ID !== undefined
       ? [
@@ -63,6 +104,13 @@ export default defineConfig({
     strictPort: true,
     host: "0.0.0.0",
     allowedHosts: true,
+    proxy: {
+      "/api": {
+        target: "http://127.0.0.1:3001",
+        changeOrigin: true,
+        secure: false,
+      },
+    },
     fs: {
       strict: true,
     },

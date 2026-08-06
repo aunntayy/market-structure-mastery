@@ -3,9 +3,11 @@ import { HealthCheckResponse } from "@workspace/api-zod";
 
 const router: IRouter = Router();
 
-router.get("/healthz", (_req, res) => {
+function sendHealth(_req: any, res: any) {
   const data = HealthCheckResponse.parse({ status: "ok" });
   res.json(data);
-});
+}
+
+router.get(["/health", "/healthz"], sendHealth);
 
 export default router;

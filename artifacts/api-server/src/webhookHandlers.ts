@@ -43,6 +43,10 @@ export class WebhookHandlers {
       }
 
       const stripe = await getUncachableStripeClient();
+      if (!stripe) {
+        logger.warn({ sessionId: session.id }, 'Stripe client unavailable — skipping confirmation email');
+        return;
+      }
 
       // Determine plan details from the line items
       const lineItems = await stripe.checkout.sessions.listLineItems(session.id, {
